@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Expense Tracker | Dashboard & Reports</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=8">
+</head>
+<body>
+  <!-- Floating Toast Notifications Container -->
+  <div id="toastContainer" class="toast-container" aria-live="assertive"></div>
+
+  <main class="app-shell">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-content">
+        <div class="brand-badge">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <span>PERSONAL FINANCE</span>
+        </div>
+        <h1>Expense Tracker</h1>
+        <p class="subtitle">Keep your everyday spending clear, organized, and under control.</p>
+      </div>
+      <div class="today-badge">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span id="today"></span>
+      </div>
+    </header>
+
+    <!-- Navigation / View Tabs & Quick Date Presets -->
+    <div class="toolbar-row">
+      <nav class="view-switcher" role="tablist" aria-label="Dashboard Views">
+        <button type="button" class="view-btn active" id="viewDashboardBtn" role="tab" aria-selected="true" aria-controls="dashboardSection">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          <span>Dashboard & Reports</span>
+        </button>
+        <button type="button" class="view-btn" id="viewExpensesBtn" role="tab" aria-selected="false" aria-controls="expensesSection">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Manage Expenses</span>
+        </button>
+      </nav>
+
+      <div class="quick-presets" id="quickDatePresets" aria-label="Quick Date Range Filters">
+        <button type="button" class="preset-btn active" data-range="all">All Time</button>
+        <button type="button" class="preset-btn" data-range="this-month">This Month</button>
+        <button type="button" class="preset-btn" data-range="last-30">Last 30 Days</button>
+        <button type="button" class="preset-btn" data-range="this-year">This Year</button>
+      </div>
+    </div>
+
+    <!-- Hidden compatibility elements to guarantee all original selectors work -->
+    <div style="display:none;" aria-hidden="true">
+      <span id="totalAmount">৳0.00</span>
+      <span id="totalItems">0</span>
+      <span id="topCategory">—</span>
+    </div>
+
+    <!-- VIEW 1: DASHBOARD & REPORTS SECTION -->
+    <section id="dashboardSection" class="view-panel active" role="tabpanel" aria-labelledby="viewDashboardBtn">
+      <!-- 4 Key Performance Metrics -->
+      <div class="kpi-grid">
+        <article class="kpi-card total-card">
+          <div class="kpi-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+          </div>
+          <div class="kpi-content">
+            <span class="kpi-label">Total Spending</span>
+            <strong class="kpi-value" id="kpiTotalAmount">৳0.00</strong>
+            <span class="kpi-sub" id="kpiTotalItems">0 recorded transactions</span>
+          </div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-icon icon-blue">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          </div>
+          <div class="kpi-content">
+            <span class="kpi-label">Daily Average</span>
+            <strong class="kpi-value" id="kpiAvgAmount">৳0.00</strong>
+            <span class="kpi-sub" id="kpiAvgSub">per day</span>
+          </div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-icon icon-amber">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </div>
+          <div class="kpi-content">
+            <span class="kpi-label">Highest Expense</span>
+            <strong class="kpi-value" id="kpiHighestAmount">৳0.00</strong>
+            <span class="kpi-sub" id="kpiHighestTitle">—</span>
+          </div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-icon icon-emerald">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1"/></svg>
+          </div>
+          <div class="kpi-content">
+            <span class="kpi-label">Top Category</span>
+            <strong class="kpi-value" id="kpiTopCategory">—</strong>
+            <span class="kpi-sub" id="kpiTopCategoryShare">—</span>
+          </div>
+        </article>
+      </div>
+
+      <!-- Reports Grid -->
+      <div class="reports-grid">
+        <!-- Category Breakdown Report -->
+        <section class="panel report-panel">
+          <div class="panel-heading">
+            <div class="panel-title-row">
+              <span class="panel-icon">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+              </span>
+              <h2>Category Breakdown Report</h2>
+            </div>
+            <p>Spending volume and percentage distribution by category</p>
+          </div>
+          <div id="categoryBreakdownReport" class="breakdown-list"></div>
+        </section>
+
+        <!-- Spending Timeline Chart -->
+        <section class="panel report-panel">
+          <div class="panel-heading">
+            <div class="panel-title-row">
+              <span class="panel-icon">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+              </span>
+              <h2>Spending Activity Timeline</h2>
+            </div>
+            <p>Daily transaction volume across recent active days</p>
+          </div>
+          <div id="spendingTimelineChart" class="chart-container"></div>
+        </section>
+
+        <!-- Top Highest Expenses Table -->
+        <section class="panel report-panel full-width">
+          <div class="panel-heading">
+            <div class="panel-title-row">
+              <span class="panel-icon">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              </span>
+              <h2>Top Highest Transactions</h2>
+            </div>
+            <p>Your largest single spending records</p>
+          </div>
+          <div id="topExpensesReport" class="top-expenses-list"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- VIEW 2: EXPENSES MANAGEMENT SECTION -->
+    <section id="expensesSection" class="view-panel" role="tabpanel" aria-labelledby="viewExpensesBtn">
+      <div class="content-grid">
+        <!-- Side Column: Add Expense & Categories -->
+        <aside class="side-column">
+          <section class="panel form-panel">
+            <div class="panel-heading">
+              <div class="panel-title-row">
+                <span class="panel-icon">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                </span>
+                <h2>Add Expense</h2>
+              </div>
+              <p>Log a new transaction to your records.</p>
+            </div>
+
+            <form id="expenseForm">
+              <div class="form-group">
+                <label for="expenseTitle">Title</label>
+                <input id="expenseTitle" name="title" placeholder="e.g. Grocery shopping" required maxlength="100">
+              </div>
+
+              <div class="two-columns">
+                <div class="form-group">
+                  <label for="expenseAmount">Amount (BDT)</label>
+                  <div class="input-with-prefix">
+                    <span class="currency-prefix">৳</span>
+                    <input id="expenseAmount" name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="expenseCategory">Category</label>
+                  <div class="category-select-row">
+                    <select id="expenseCategory" name="category" required>
+                      <option value="">Select category</option>
+                    </select>
+                    <button class="add-category-button" id="openCategoryDialog" type="button" aria-label="Add category" aria-haspopup="dialog" title="Add new category">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="expenseDate">Date</label>
+                <input id="expenseDate" name="expenseDate" type="date" required>
+              </div>
+
+              <div class="form-group">
+                <label for="expenseNote">Note <span>(optional)</span></label>
+                <textarea id="expenseNote" name="note" placeholder="Any extra details or remarks?" maxlength="500"></textarea>
+              </div>
+
+              <button type="submit" class="submit-button">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Record Expense</span>
+              </button>
+              <p class="message" id="formMessage" role="status"></p>
+            </form>
+          </section>
+
+          <section class="panel category-panel">
+            <div class="panel-heading">
+              <div class="panel-title-row">
+                <span class="panel-icon">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16"/><path d="M4 15h16"/><path d="M10 3L8 21"/><path d="M16 3l-2 18"/></svg>
+                </span>
+                <h2>Categories</h2>
+              </div>
+              <p>Manage and organize spending categories.</p>
+            </div>
+
+            <!-- Inline Alert for Category Actions (e.g. Already Used) -->
+            <div id="categoryPanelAlert" class="category-panel-alert" style="display:none;" role="alert">
+              <span class="alert-icon">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              </span>
+              <div class="alert-text">
+                <strong class="alert-title">Category already used!</strong>
+                <span class="alert-desc"></span>
+              </div>
+              <button type="button" class="alert-dismiss" id="dismissCategoryAlert" aria-label="Dismiss">&times;</button>
+            </div>
+
+            <div id="categoryList" class="category-list" aria-live="polite"></div>
+          </section>
+        </aside>
+
+        <!-- Main Column: Expense List & Filters -->
+        <main class="main-column">
+          <section class="panel list-panel">
+            <div class="list-header">
+              <div class="panel-heading">
+                <div class="panel-title-row">
+                  <span class="panel-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                  </span>
+                  <h2>Recent Expenses</h2>
+                </div>
+                <p id="listSubtitle">All recorded transactions</p>
+              </div>
+
+              <div class="filters-container">
+                <div class="filter-item filter-category">
+                  <label for="categoryFilter" class="filter-label">Category</label>
+                  <select id="categoryFilter" aria-label="Filter category">
+                    <option value="">All categories</option>
+                  </select>
+                </div>
+                <div class="filter-item">
+                  <label for="fromFilter" class="filter-label">From</label>
+                  <input id="fromFilter" type="date" aria-label="Start date">
+                </div>
+                <div class="filter-item">
+                  <label for="toFilter" class="filter-label">To</label>
+                  <input id="toFilter" type="date" aria-label="End date">
+                </div>
+              </div>
+            </div>
+
+            <div id="expenseList" class="expense-list" aria-live="polite"></div>
+          </section>
+        </main>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add Category Dialog -->
+  <dialog id="categoryDialog" aria-labelledby="categoryDialogTitle">
+    <div class="dialog-content">
+      <div class="panel-heading">
+        <h2 id="categoryDialogTitle">Add Category</h2>
+        <p>Create a category for your expenses.</p>
+      </div>
+      <form id="categoryForm" class="category-form">
+        <div class="form-group">
+          <label for="categoryName">Category Name</label>
+          <input id="categoryName" name="name" placeholder="e.g. Health & Fitness" required maxlength="50">
+        </div>
+        <div class="dialog-actions">
+          <button type="button" class="cancel-button" id="cancelCategoryDialog">Cancel</button>
+          <button type="submit" class="submit-button">Save Category</button>
+        </div>
+        <p class="message" id="categoryMessage" role="status"></p>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Edit Expense Modal Dialog -->
+  <dialog id="editExpenseDialog" aria-labelledby="editExpenseDialogTitle">
+    <div class="dialog-content">
+      <div class="panel-heading">
+        <div class="panel-title-row">
+          <span class="panel-icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </span>
+          <h2 id="editExpenseDialogTitle">Edit Expense</h2>
+        </div>
+        <p>Update transaction details below.</p>
+      </div>
+      <form id="editExpenseForm">
+        <input type="hidden" id="editExpenseId" name="id">
+        <div class="form-group">
+          <label for="editExpenseTitle">Title</label>
+          <input id="editExpenseTitle" name="title" required maxlength="100">
+        </div>
+
+        <div class="two-columns">
+          <div class="form-group">
+            <label for="editExpenseAmount">Amount (BDT)</label>
+            <div class="input-with-prefix">
+              <span class="currency-prefix">৳</span>
+              <input id="editExpenseAmount" name="amount" type="number" min="0.01" step="0.01" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="editExpenseCategory">Category</label>
+            <select id="editExpenseCategory" name="category" required>
+              <option value="">Select category</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="editExpenseDate">Date</label>
+          <input id="editExpenseDate" name="expenseDate" type="date" required>
+        </div>
+
+        <div class="form-group">
+          <label for="editExpenseNote">Note <span>(optional)</span></label>
+          <textarea id="editExpenseNote" name="note" maxlength="500"></textarea>
+        </div>
+
+        <div class="dialog-actions">
+          <button type="button" class="cancel-button" id="cancelEditExpenseDialog">Cancel</button>
+          <button type="submit" class="submit-button">Update Expense</button>
+        </div>
+        <p class="message" id="editExpenseMessage" role="status"></p>
+      </form>
+    </div>
+  </dialog>
+
+  <script src="/app.js?v=8"></script>
+</body>
+</html>

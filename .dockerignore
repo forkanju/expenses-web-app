@@ -1,0 +1,12 @@
+.git
+.gitignore
+.idea
+.maven-repository
+.maven-user
+target
+data
+h2_backup.sql
+*.log
+.env
+.env.*
+HELP.md
