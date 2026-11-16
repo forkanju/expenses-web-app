@@ -131,12 +131,17 @@ if (dismissCategoryAlert) {
 /* ---------------------------------------------------- */
 /* CSRF & Secure API Fetch Helper                       */
 /* ---------------------------------------------------- */
+window.csrfToken = null;
+
 function getCsrfToken() {
+  if (window.csrfToken) {
+    return window.csrfToken;
+  }
   const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
   return match ? decodeURIComponent(match[1]) : '';
 }
 
-async function apiFetch(url, options = {}) {
+async function apiFetch(url, options = {}, isRetry = false) {
   const method = (options.method || 'GET').toUpperCase();
   const headers = Object.assign({}, options.headers || {});
   if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
@@ -146,10 +151,32 @@ async function apiFetch(url, options = {}) {
     }
   }
   const response = await fetch(url, Object.assign({}, options, { headers }));
+
+  const tokenHeader = response.headers.get('X-CSRF-TOKEN') || response.headers.get('x-csrf-token');
+  if (tokenHeader) {
+    window.csrfToken = tokenHeader;
+  }
+
   if (response.status === 401) {
     window.location.href = '/login?unauthorized=true';
     throw new Error('Unauthorized');
   }
+
+  if (response.status === 403 && !isRetry && ['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
+    try {
+      const authRes = await fetch('/api/auth/me');
+      if (authRes.ok) {
+        const authData = await authRes.json();
+        if (authData.csrfToken) {
+          window.csrfToken = authData.csrfToken;
+        }
+        return await apiFetch(url, options, true);
+      }
+    } catch (e) {
+      console.warn('CSRF refresh attempt failed', e);
+    }
+  }
+
   return response;
 }
 
@@ -674,7 +701,8 @@ expenseList.addEventListener('click', async event => {
     try {
       const response = await apiFetch(`/api/expenses/${id}`, { method: 'DELETE' });
       if (!response.ok) {
-        showToast('Error', 'Could not delete expense.', 'error');
+        const msg = await errorMessage(response, `Could not delete expense (HTTP ${response.status}).`);
+        showToast('Cannot Delete Expense', msg, 'error');
         return;
       }
       showToast('Expense Deleted', 'Transaction removed.', 'success');
@@ -756,6 +784,9 @@ async function checkAuth() {
       return false;
     }
     const data = await res.json();
+    if (data.csrfToken) {
+      window.csrfToken = data.csrfToken;
+    }
     if (!data.authenticated) {
       window.location.href = '/login?unauthorized=true';
       return false;

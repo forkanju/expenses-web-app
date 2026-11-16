@@ -100,10 +100,3 @@ class CategoryControllerBugTest {
         assertEquals("Food", result.name());
     }
 }
-
-record CategoryRequest(String name) { }
-record CategoryResponse(String name) {
-    static CategoryResponse from(Category category) {
-        return new CategoryResponse(category.getName());
-    }
-}

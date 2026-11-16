@@ -45,8 +45,15 @@ public class AuthController {
     }
 
     @GetMapping("/me")
-    public ResponseEntity<Map<String, Object>> getCurrentUser() {
+    public ResponseEntity<Map<String, Object>> getCurrentUser(HttpServletRequest request) {
         Map<String, Object> response = new LinkedHashMap<>();
+        org.springframework.security.web.csrf.CsrfToken csrfToken =
+                (org.springframework.security.web.csrf.CsrfToken) request.getAttribute(org.springframework.security.web.csrf.CsrfToken.class.getName());
+        if (csrfToken != null) {
+            response.put("csrfToken", csrfToken.getToken());
+            response.put("csrfHeaderName", csrfToken.getHeaderName());
+        }
+
         Optional<CurrentUser> userOpt = userProvider.getCurrentUser();
 
         if (userOpt.isEmpty()) {
@@ -60,6 +67,27 @@ public class AuthController {
         response.put("name", user.name());
         response.put("email", user.email());
         response.put("picture", user.picture());
+
+        // Self-heal profile and legacy data for existing sessions
+        if (user.sub() != null) {
+            try {
+                if (userService.findByGoogleSub(user.sub()).isEmpty()) {
+                    userService.processOAuthLogin(user.sub(), user.email(), user.name(), user.picture(), true);
+                }
+            } catch (Exception ignored) { }
+
+            try {
+                if (migrationService != null && migrationService.shouldMigrate(user.sub(), user.email())) {
+                    migrationService.migrateToUser(user.sub());
+                }
+            } catch (Exception ignored) { }
+
+            try {
+                if (migrationService != null) {
+                    migrationService.seedDefaultCategoriesIfEmpty(user.sub());
+                }
+            } catch (Exception ignored) { }
+        }
 
         userService.findByGoogleSub(user.sub()).ifPresent(dbUser -> {
             response.put("id", dbUser.getId());

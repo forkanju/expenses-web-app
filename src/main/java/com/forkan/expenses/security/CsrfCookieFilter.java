@@ -17,7 +17,10 @@ public class CsrfCookieFilter extends OncePerRequestFilter {
         CsrfToken csrfToken = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
         if (csrfToken != null) {
             // Render the token value to guarantee the cookie is written to the response
-            csrfToken.getToken();
+            String tokenValue = csrfToken.getToken();
+            if (tokenValue != null && !tokenValue.isBlank()) {
+                response.setHeader("X-CSRF-TOKEN", tokenValue);
+            }
         }
         filterChain.doFilter(request, response);
     }

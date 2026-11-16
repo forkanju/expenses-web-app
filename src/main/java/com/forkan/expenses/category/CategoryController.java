@@ -2,6 +2,7 @@ package com.forkan.expenses.category;
 
 import com.forkan.expenses.expense.ExpenseRepository;
 import com.forkan.expenses.security.AuthenticatedUserProvider;
+import com.forkan.expenses.security.CurrentUser;
 import com.forkan.expenses.security.LegacyDataMigrationService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -58,6 +59,7 @@ public class CategoryController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
     public CategoryResponse create(@Valid @RequestBody CategoryRequest request) {
         String name = request.name().trim();
         if (userProvider != null) {
@@ -97,6 +99,7 @@ public class CategoryController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
     public void delete(@PathVariable Long id) {
         if (userProvider != null) {
             String userId = userProvider.getCurrentUserSub();
@@ -117,8 +120,22 @@ public class CategoryController {
 
     private Category findCategory(Long id, String userId) {
         if (userId != null) {
-            return categoryRepository.findByIdAndUserId(id, userId)
-                    .orElseThrow(() -> new CategoryNotFoundException(id));
+            java.util.Optional<Category> found = categoryRepository.findByIdAndUserId(id, userId);
+            if (found.isPresent()) {
+                return found.get();
+            }
+            if (migrationService != null && userProvider != null) {
+                java.util.Optional<CurrentUser> currentUser = userProvider.getCurrentUser();
+                if (currentUser.isPresent() && migrationService.shouldMigrate(currentUser.get().sub(), currentUser.get().email())) {
+                    java.util.Optional<Category> legacyCat = categoryRepository.findById(id).filter(c -> c.getUserId() == null);
+                    if (legacyCat.isPresent()) {
+                        Category cat = legacyCat.get();
+                        cat.setUserId(userId);
+                        return categoryRepository.save(cat);
+                    }
+                }
+            }
+            throw new CategoryNotFoundException(id);
         }
         return categoryRepository.findById(id).orElseThrow(() -> new CategoryNotFoundException(id));
     }

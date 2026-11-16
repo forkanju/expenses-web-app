@@ -3,10 +3,13 @@ package com.forkan.expenses.expense;
 import com.forkan.expenses.category.Category;
 import com.forkan.expenses.category.CategoryRepository;
 import com.forkan.expenses.security.AuthenticatedUserProvider;
+import com.forkan.expenses.security.CurrentUser;
+import com.forkan.expenses.security.LegacyDataMigrationService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,18 +34,27 @@ public class ExpenseController {
     private final ExpenseRepository repository;
     private final CategoryRepository categoryRepository;
     private final AuthenticatedUserProvider userProvider;
+    private final LegacyDataMigrationService migrationService;
 
     @Autowired
     public ExpenseController(ExpenseRepository repository,
                              CategoryRepository categoryRepository,
-                             AuthenticatedUserProvider userProvider) {
+                             AuthenticatedUserProvider userProvider,
+                             LegacyDataMigrationService migrationService) {
         this.repository = repository;
         this.categoryRepository = categoryRepository;
         this.userProvider = userProvider;
+        this.migrationService = migrationService;
+    }
+
+    public ExpenseController(ExpenseRepository repository,
+                             CategoryRepository categoryRepository,
+                             AuthenticatedUserProvider userProvider) {
+        this(repository, categoryRepository, userProvider, null);
     }
 
     public ExpenseController(ExpenseRepository repository, CategoryRepository categoryRepository) {
-        this(repository, categoryRepository, null);
+        this(repository, categoryRepository, null, null);
     }
 
     @GetMapping
@@ -80,6 +92,7 @@ public class ExpenseController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
     public ExpenseResponse create(@Valid @RequestBody ExpenseRequest request) {
         String userId = userProvider != null ? userProvider.getCurrentUserSub() : null;
         String categoryName = validateCategory(request.category(), userId);
@@ -88,6 +101,7 @@ public class ExpenseController {
     }
 
     @PutMapping("/{id}")
+    @Transactional
     public ExpenseResponse update(@PathVariable Long id, @Valid @RequestBody ExpenseRequest request) {
         String userId = userProvider != null ? userProvider.getCurrentUserSub() : null;
         Expense expense = findExpense(id, userId);
@@ -98,6 +112,7 @@ public class ExpenseController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
     public void delete(@PathVariable Long id) {
         String userId = userProvider != null ? userProvider.getCurrentUserSub() : null;
         repository.delete(findExpense(id, userId));
@@ -119,7 +134,22 @@ public class ExpenseController {
 
     private Expense findExpense(Long id, String userId) {
         if (userId != null) {
-            return repository.findByIdAndUserId(id, userId).orElseThrow(() -> new ResourceNotFoundException(id));
+            java.util.Optional<Expense> found = repository.findByIdAndUserId(id, userId);
+            if (found.isPresent()) {
+                return found.get();
+            }
+            if (migrationService != null && userProvider != null) {
+                java.util.Optional<CurrentUser> currentUser = userProvider.getCurrentUser();
+                if (currentUser.isPresent() && migrationService.shouldMigrate(currentUser.get().sub(), currentUser.get().email())) {
+                    java.util.Optional<Expense> legacyExpense = repository.findById(id).filter(e -> e.getUserId() == null);
+                    if (legacyExpense.isPresent()) {
+                        Expense exp = legacyExpense.get();
+                        exp.setUserId(userId);
+                        return repository.save(exp);
+                    }
+                }
+            }
+            throw new ResourceNotFoundException(id);
         }
         return repository.findById(id).orElseThrow(() -> new ResourceNotFoundException(id));
     }

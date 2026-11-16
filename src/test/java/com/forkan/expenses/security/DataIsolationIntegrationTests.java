@@ -165,5 +165,19 @@ class DataIsolationIntegrationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].title").value("Old Legacy Exp"));
+
+        // Delete the expense
+        Expense exp = expenseRepository.findAll().get(0);
+        mockMvc.perform(delete("/api/expenses/" + exp.getId())
+                        .with(user("authorized-owner-sub"))
+                        .with(csrf()))
+                .andExpect(status().isNoContent());
+
+        // Now authorized owner CAN delete the category
+        Category cat = categoryRepository.findByNameIgnoreCaseAndUserId("Old Legacy Cat", "authorized-owner-sub").orElseThrow();
+        mockMvc.perform(delete("/api/categories/" + cat.getId())
+                        .with(user("authorized-owner-sub"))
+                        .with(csrf()))
+                .andExpect(status().isNoContent());
     }
 }

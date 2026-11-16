@@ -199,6 +199,25 @@ class UserIntegrationTests {
     }
 
     @Test
+    void userCanDeleteTheirOwnExpenseWithCsrfCookieAndHeader() throws Exception {
+        String userSub = "user-delete-test";
+        categoryRepository.save(new Category("Groceries", userSub));
+        Expense exp = expenseRepository.save(
+                new Expense("Bread", new BigDecimal("2.50"), "Groceries", LocalDate.now(), "Bakery", userSub)
+        );
+
+        MockHttpSession session = createSession(userSub, "del@example.com", "Delete User");
+
+        mockMvc.perform(delete("/api/expenses/" + exp.getId())
+                        .session(session)
+                        .cookie(new jakarta.servlet.http.Cookie("XSRF-TOKEN", "my-csrf-token"))
+                        .header("X-XSRF-TOKEN", "my-csrf-token"))
+                .andExpect(status().isNoContent());
+
+        assertThat(expenseRepository.findById(exp.getId())).isEmpty();
+    }
+
+    @Test
     void categoryUniquenessIsPerUser() throws Exception {
         String userASub = "user-cat-a";
         String userBSub = "user-cat-b";
