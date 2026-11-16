@@ -34,10 +34,14 @@ public class AuthController {
 
     private final AuthenticatedUserProvider userProvider;
     private final LegacyDataMigrationService migrationService;
+    private final com.forkan.expenses.user.UserService userService;
 
-    public AuthController(AuthenticatedUserProvider userProvider, LegacyDataMigrationService migrationService) {
+    public AuthController(AuthenticatedUserProvider userProvider,
+                          LegacyDataMigrationService migrationService,
+                          com.forkan.expenses.user.UserService userService) {
         this.userProvider = userProvider;
         this.migrationService = migrationService;
+        this.userService = userService;
     }
 
     @GetMapping("/me")
@@ -56,6 +60,13 @@ public class AuthController {
         response.put("name", user.name());
         response.put("email", user.email());
         response.put("picture", user.picture());
+
+        userService.findByGoogleSub(user.sub()).ifPresent(dbUser -> {
+            response.put("id", dbUser.getId());
+            response.put("pictureUrl", dbUser.getPictureUrl());
+            response.put("emailVerified", dbUser.getEmailVerified());
+        });
+
         return ResponseEntity.ok(response);
     }
 
@@ -97,6 +108,9 @@ public class AuthController {
 
         HttpSession session = request.getSession(true);
         session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
+
+        // Register or update demo user in the database
+        userService.processOAuthLogin(devSub, "demo@example.com", "Demo User", String.valueOf(attributes.get("picture")), true);
 
         // Seed default categories for demo user if they don't have any
         migrationService.seedDefaultCategoriesIfEmpty(devSub);
