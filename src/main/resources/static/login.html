@@ -300,6 +300,16 @@
   </div>
 
   <script>
+    // If user is already authenticated, redirect to /
+    fetch('/api/auth/me')
+      .then(res => res.json())
+      .then(data => {
+        if (data.authenticated) {
+          window.location.href = '/';
+        }
+      })
+      .catch(() => {});
+
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('loggedOut') === 'true') {
       document.querySelector('#logoutAlert').style.display = 'flex';

@@ -147,7 +147,7 @@ async function apiFetch(url, options = {}) {
   }
   const response = await fetch(url, Object.assign({}, options, { headers }));
   if (response.status === 401) {
-    window.location.href = '/login.html?unauthorized=true';
+    window.location.href = '/login?unauthorized=true';
     throw new Error('Unauthorized');
   }
   return response;
@@ -752,12 +752,12 @@ async function checkAuth() {
   try {
     const res = await fetch('/api/auth/me');
     if (res.status === 401) {
-      window.location.href = '/login.html?unauthorized=true';
+      window.location.href = '/login?unauthorized=true';
       return false;
     }
     const data = await res.json();
     if (!data.authenticated) {
-      window.location.href = '/login.html?unauthorized=true';
+      window.location.href = '/login?unauthorized=true';
       return false;
     }
     const userProfile = document.querySelector('#userProfile');

@@ -55,13 +55,13 @@ public class SecurityConfig {
                 .anyRequest().authenticated()
             )
             .oauth2Login(oauth2 -> oauth2
-                .loginPage("/login.html")
+                .loginPage("/login")
                 .successHandler(oAuth2LoginSuccessHandler)
-                .failureUrl("/login.html?error=true")
+                .failureUrl("/login?error=true")
             )
             .logout(logout -> logout
                 .logoutRequestMatcher(PathPatternRequestMatcher.pathPattern("/api/auth/logout"))
-                .logoutSuccessUrl("/login.html?loggedOut=true")
+                .logoutSuccessUrl("/login?loggedOut=true")
                 .invalidateHttpSession(true)
                 .deleteCookies("JSESSIONID")
                 .permitAll()
@@ -69,7 +69,11 @@ public class SecurityConfig {
             .exceptionHandling(ex -> ex
                 .defaultAuthenticationEntryPointFor(
                     new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
-                    request -> request.getRequestURI() != null && request.getRequestURI().startsWith("/api/")
+                    PathPatternRequestMatcher.pathPattern("/api/**")
+                )
+                .defaultAuthenticationEntryPointFor(
+                    new org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint("/login"),
+                    PathPatternRequestMatcher.pathPattern("/**")
                 )
             );
 

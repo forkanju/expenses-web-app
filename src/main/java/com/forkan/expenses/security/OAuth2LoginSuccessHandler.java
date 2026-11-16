@@ -23,6 +23,7 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
     public OAuth2LoginSuccessHandler(LegacyDataMigrationService migrationService) {
         this.migrationService = migrationService;
         setDefaultTargetUrl("/");
+        setAlwaysUseDefaultTargetUrl(true);
     }
 
     @Override
