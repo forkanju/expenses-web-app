@@ -6,7 +6,7 @@
   <title>Expense Tracker | Dashboard & Reports</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css?v=8">
 </head>
 <body>
@@ -38,19 +38,86 @@
           </svg>
           <span>Sign In</span>
         </a>
-        <button type="button" id="userProfile" class="user-profile-pill" style="display: none;" title="View account profile" aria-label="View account profile" aria-haspopup="dialog" aria-expanded="false">
-          <div class="user-avatar-wrapper">
-            <img id="userAvatar" class="user-avatar" alt="Avatar" src="" />
-            <span class="user-online-dot"></span>
+        <!-- Compact Profile Trigger & Modern Dropdown Card -->
+        <div class="profile-dropdown-wrapper" id="profileDropdownWrapper" style="display: none;">
+          <button type="button" id="userProfile" class="profile-trigger-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="profileCard" title="View account profile">
+            <div class="trigger-avatar-wrapper">
+              <img id="userAvatar" class="trigger-avatar" alt="Avatar" src="" />
+              <span class="trigger-online-dot"></span>
+            </div>
+            <span id="userName" class="trigger-user-name">User</span>
+            <svg class="trigger-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+
+          <!-- Expanded Modern Profile Card / Popover -->
+          <div id="profileCard" class="profile-dropdown-card" role="dialog" aria-modal="false" aria-labelledby="cardUserName" aria-hidden="true">
+            <!-- Header: Avatar, Full Name, Email, Google Badge -->
+            <div class="card-header">
+              <div class="card-avatar-wrapper">
+                <img id="cardUserAvatar" class="card-avatar" alt="Profile" src="" />
+                <span class="card-online-dot" title="Active"></span>
+              </div>
+              <h3 id="cardUserName" class="card-user-name">User</h3>
+              <p id="cardUserEmail" class="card-user-email">user@example.com</p>
+              <div class="card-provider-badge">
+                <svg width="12" height="12" viewBox="0 0 24 24">
+                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                </svg>
+                <span>Google Account</span>
+              </div>
+            </div>
+
+            <!-- Profile Details Section -->
+            <div class="card-details-section">
+              <div class="card-detail-item">
+                <span class="detail-label">Status</span>
+                <span class="detail-value status-active">
+                  <span class="status-dot"></span> Active
+                </span>
+              </div>
+              <div class="card-detail-item">
+                <span class="detail-label">Email Verified</span>
+                <span id="cardEmailVerified" class="detail-value verified-badge">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  Verified
+                </span>
+              </div>
+              <div class="card-detail-item">
+                <span class="detail-label">User ID</span>
+                <span id="cardUserId" class="detail-value code-font">#1</span>
+              </div>
+            </div>
+
+            <!-- Quick Spending Stats -->
+            <div class="card-stats-row">
+              <div class="card-stat-box">
+                <span class="stat-label">Total Expenses</span>
+                <span id="cardTotalAmount" class="stat-number">৳0.00</span>
+              </div>
+              <div class="card-stat-box">
+                <span class="stat-label">Transactions</span>
+                <span id="cardTotalItems" class="stat-number">0</span>
+              </div>
+            </div>
+
+            <!-- Footer: Logout Action -->
+            <div class="card-footer">
+              <a href="/api/auth/logout" id="cardLogoutBtn" class="card-logout-btn" title="Sign out of your account">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                  <polyline points="16 17 21 12 16 7"/>
+                  <line x1="21" y1="12" x2="9" y2="12"/>
+                </svg>
+                <span>Logout</span>
+              </a>
+            </div>
           </div>
-          <div class="user-meta">
-            <span id="userName" class="user-name">User</span>
-            <span id="userEmail" class="user-email"></span>
-          </div>
-          <svg class="profile-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="6 9 12 15 18 9"/>
-          </svg>
-        </button>
+        </div>
       </div>
     </header>
 
@@ -77,7 +144,7 @@
 
     <!-- Hidden compatibility elements to guarantee all original selectors work -->
     <div style="display:none;" aria-hidden="true">
-      <span id="totalAmount">Tk 0.00</span>
+      <span id="totalAmount">৳0.00</span>
       <span id="totalItems">0</span>
       <span id="topCategory">—</span>
     </div>
@@ -92,7 +159,7 @@
           </div>
           <div class="kpi-content">
             <span class="kpi-label">Total Spending</span>
-            <strong class="kpi-value" id="kpiTotalAmount">Tk 0.00</strong>
+            <strong class="kpi-value" id="kpiTotalAmount">৳0.00</strong>
             <span class="kpi-sub" id="kpiTotalItems">0 recorded transactions</span>
           </div>
         </article>
@@ -103,7 +170,7 @@
           </div>
           <div class="kpi-content">
             <span class="kpi-label">Daily Average</span>
-            <strong class="kpi-value" id="kpiAvgAmount">Tk 0.00</strong>
+            <strong class="kpi-value" id="kpiAvgAmount">৳0.00</strong>
             <span class="kpi-sub" id="kpiAvgSub">per day</span>
           </div>
         </article>
@@ -114,7 +181,7 @@
           </div>
           <div class="kpi-content">
             <span class="kpi-label">Highest Expense</span>
-            <strong class="kpi-value" id="kpiHighestAmount">Tk 0.00</strong>
+            <strong class="kpi-value" id="kpiHighestAmount">৳0.00</strong>
             <span class="kpi-sub" id="kpiHighestTitle">—</span>
           </div>
         </article>
@@ -203,7 +270,7 @@
                 <div class="form-group">
                   <label for="expenseAmount">Amount (BDT)</label>
                   <div class="input-with-prefix">
-                    <span class="currency-prefix">Tk</span>
+                    <span class="currency-prefix">৳</span>
                     <input id="expenseAmount" name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required>
                   </div>
                 </div>
@@ -349,7 +416,7 @@
           <div class="form-group">
             <label for="editExpenseAmount">Amount (BDT)</label>
             <div class="input-with-prefix">
-              <span class="currency-prefix">Tk</span>
+              <span class="currency-prefix">৳</span>
               <input id="editExpenseAmount" name="amount" type="number" min="0.01" step="0.01" required>
             </div>
           </div>
@@ -381,92 +448,6 @@
     </div>
   </dialog>
 
-  <!-- User Profile Sidebar (Drawer) -->
-  <div id="profileSidebarOverlay" class="profile-sidebar-overlay" aria-hidden="true"></div>
-  <aside id="profileSidebar" class="profile-sidebar" role="dialog" aria-modal="true" aria-label="User Profile" aria-hidden="true">
-    <div class="profile-sidebar-header">
-      <div class="sidebar-header-title">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-          <circle cx="12" cy="7" r="4"/>
-        </svg>
-        <span>Account Profile</span>
-      </div>
-      <button type="button" id="closeProfileSidebar" class="sidebar-close-btn" aria-label="Close profile">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="18" y1="6" x2="6" y2="18"/>
-          <line x1="6" y1="6" x2="18" y2="18"/>
-        </svg>
-      </button>
-    </div>
-
-    <div class="profile-sidebar-body">
-      <!-- Profile Card -->
-      <div class="sidebar-user-card">
-        <div class="sidebar-avatar-wrapper">
-          <img id="sidebarUserAvatar" class="sidebar-avatar" alt="User avatar" src="" />
-          <span class="avatar-status-badge" title="Active"></span>
-        </div>
-        <h3 id="sidebarUserName" class="sidebar-user-name">User Name</h3>
-        <p id="sidebarUserEmail" class="sidebar-user-email">user@example.com</p>
-        <span class="sidebar-auth-provider">
-          <svg width="14" height="14" viewBox="0 0 24 24">
-            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-          </svg>
-          <span>Google Account</span>
-        </span>
-      </div>
-
-      <!-- Account Details List -->
-      <div class="sidebar-details-card">
-        <h4 class="sidebar-details-title">Account Details</h4>
-        <div class="sidebar-detail-item">
-          <span class="detail-label">Status</span>
-          <span class="detail-value status-active">
-            <span class="status-dot"></span> Active
-          </span>
-        </div>
-        <div class="sidebar-detail-item">
-          <span class="detail-label">Email Verified</span>
-          <span id="sidebarEmailVerified" class="detail-value verified-badge">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-            Verified
-          </span>
-        </div>
-        <div class="sidebar-detail-item">
-          <span class="detail-label">User ID</span>
-          <span id="sidebarUserId" class="detail-value code-font">#1</span>
-        </div>
-      </div>
-
-      <!-- Quick Stats Card -->
-      <div class="sidebar-stats-card">
-        <div class="sidebar-stat">
-          <span class="stat-label">Total Expenses</span>
-          <span id="sidebarTotalAmount" class="stat-number">Tk 0.00</span>
-        </div>
-        <div class="sidebar-stat">
-          <span class="stat-label">Transactions</span>
-          <span id="sidebarTotalItems" class="stat-number">0</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="profile-sidebar-footer">
-      <a href="/api/auth/logout" id="sidebarLogoutBtn" class="sidebar-logout-btn" title="Sign out of your account">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-          <polyline points="16 17 21 12 16 7"/>
-          <line x1="21" y1="12" x2="9" y2="12"/>
-        </svg>
-        <span>Logout</span>
-      </a>
-    </div>
-  </aside>
-
-  <script src="/app.js?v=11"></script>
+  <script src="/app.js?v=13"></script>
 </body>
 </html>

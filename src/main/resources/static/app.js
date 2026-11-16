@@ -51,29 +51,28 @@ const editExpenseNote = document.querySelector('#editExpenseNote');
 const editExpenseMessage = document.querySelector('#editExpenseMessage');
 const cancelEditExpenseDialog = document.querySelector('#cancelEditExpenseDialog');
 
-// Profile Sidebar Elements
+// Profile Trigger & Card Elements
+const profileDropdownWrapper = document.querySelector('#profileDropdownWrapper');
 const userProfile = document.querySelector('#userProfile');
 const userAvatar = document.querySelector('#userAvatar');
 const userName = document.querySelector('#userName');
-const userEmail = document.querySelector('#userEmail');
+const profileCard = document.querySelector('#profileCard');
+const cardUserAvatar = document.querySelector('#cardUserAvatar');
+const cardUserName = document.querySelector('#cardUserName');
+const cardUserEmail = document.querySelector('#cardUserEmail');
+const cardUserId = document.querySelector('#cardUserId');
+const cardEmailVerified = document.querySelector('#cardEmailVerified');
+const cardTotalAmount = document.querySelector('#cardTotalAmount');
+const cardTotalItems = document.querySelector('#cardTotalItems');
 const loginLinkBtn = document.querySelector('#loginLinkBtn');
-const profileSidebar = document.querySelector('#profileSidebar');
-const profileSidebarOverlay = document.querySelector('#profileSidebarOverlay');
-const closeProfileSidebarBtn = document.querySelector('#closeProfileSidebar');
-const sidebarUserAvatar = document.querySelector('#sidebarUserAvatar');
-const sidebarUserName = document.querySelector('#sidebarUserName');
-const sidebarUserEmail = document.querySelector('#sidebarUserEmail');
-const sidebarUserId = document.querySelector('#sidebarUserId');
-const sidebarEmailVerified = document.querySelector('#sidebarEmailVerified');
-const sidebarTotalAmount = document.querySelector('#sidebarTotalAmount');
-const sidebarTotalItems = document.querySelector('#sidebarTotalItems');
 
 let currentExpenses = [];
 
 const money = {
+  symbol: '৳',
   format(val) {
     const num = Number(val) || 0;
-    return `Tk ${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    return `${this.symbol}${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   }
 };
 let expenseLoadId = 0;
@@ -269,8 +268,8 @@ function renderSummary(summary) {
   totalItems.textContent = items;
   const top = Object.entries(summary.totalByCategory || {}).sort((a, b) => Number(b[1]) - Number(a[1]))[0];
   topCategory.textContent = top ? top[0] : '—';
-  if (sidebarTotalAmount) sidebarTotalAmount.textContent = money.format(total);
-  if (sidebarTotalItems) sidebarTotalItems.textContent = items;
+  if (cardTotalAmount) cardTotalAmount.textContent = money.format(total);
+  if (cardTotalItems) cardTotalItems.textContent = items;
 }
 
 function renderDashboard(expenses, summary) {
@@ -419,10 +418,10 @@ function renderTimelineChart(expenses) {
         const dayLabel = formatShortDate(date);
 
         // Threshold coloring:
-        // > 500 Tk: Red
-        // > 300 Tk: Orange
-        // > 100 Tk: Yellow
-        // <= 100 Tk: Default Teal
+        // > 500 ৳: Red
+        // > 300 ৳: Orange
+        // > 100 ৳: Yellow
+        // <= 100 ৳: Default Teal
         let colorClass = 'bar-default';
         if (val > 500) {
           colorClass = 'bar-red';
@@ -444,10 +443,10 @@ function renderTimelineChart(expenses) {
       }).join('')}
     </div>
     <div class="chart-legend">
-      <span class="legend-item"><span class="legend-dot bar-default"></span>&le; Tk 100</span>
-      <span class="legend-item"><span class="legend-dot bar-yellow"></span>&gt; Tk 100</span>
-      <span class="legend-item"><span class="legend-dot bar-orange"></span>&gt; Tk 300</span>
-      <span class="legend-item"><span class="legend-dot bar-red"></span>&gt; Tk 500</span>
+      <span class="legend-item"><span class="legend-dot bar-default"></span>&le; ${money.symbol}100</span>
+      <span class="legend-item"><span class="legend-dot bar-yellow"></span>&gt; ${money.symbol}100</span>
+      <span class="legend-item"><span class="legend-dot bar-orange"></span>&gt; ${money.symbol}300</span>
+      <span class="legend-item"><span class="legend-dot bar-red"></span>&gt; ${money.symbol}500</span>
     </div>
   `;
 }
@@ -853,20 +852,22 @@ async function checkAuth() {
     if (loginLinkBtn) {
       loginLinkBtn.style.display = 'none';
     }
+    if (profileDropdownWrapper) {
+      profileDropdownWrapper.style.display = 'inline-flex';
+    }
     if (userProfile) {
       userProfile.style.display = 'inline-flex';
       if (userName) userName.textContent = data.name || 'User';
-      if (userEmail) userEmail.textContent = data.email || '';
       if (userAvatar) userAvatar.src = avatarUrl;
     }
 
-    // Populate Sidebar Details
-    if (sidebarUserAvatar) sidebarUserAvatar.src = avatarUrl;
-    if (sidebarUserName) sidebarUserName.textContent = data.name || 'User';
-    if (sidebarUserEmail) sidebarUserEmail.textContent = data.email || '';
-    if (sidebarUserId) sidebarUserId.textContent = data.id ? `#${data.id}` : (data.sub ? `#${data.sub.slice(-6)}` : '#1');
-    if (sidebarEmailVerified) {
-      sidebarEmailVerified.style.display = data.emailVerified === false ? 'none' : 'inline-flex';
+    // Populate Expanded Profile Card Details
+    if (cardUserAvatar) cardUserAvatar.src = avatarUrl;
+    if (cardUserName) cardUserName.textContent = data.name || 'User';
+    if (cardUserEmail) cardUserEmail.textContent = data.email || '';
+    if (cardUserId) cardUserId.textContent = data.id ? `#${data.id}` : (data.sub ? `#${data.sub.slice(-6)}` : '#1');
+    if (cardEmailVerified) {
+      cardEmailVerified.style.display = data.emailVerified === false ? 'none' : 'inline-flex';
     }
 
     return true;
@@ -877,42 +878,59 @@ async function checkAuth() {
 }
 
 /* ---------------------------------------------------- */
-/* User Profile Sidebar (Drawer) Handlers               */
+/* User Profile Dropdown Card Handlers                  */
 /* ---------------------------------------------------- */
-function openProfileSidebar() {
-  if (!profileSidebar) return;
-  profileSidebar.classList.add('open');
-  if (profileSidebarOverlay) profileSidebarOverlay.classList.add('open');
-  profileSidebar.setAttribute('aria-hidden', 'false');
-  if (userProfile) userProfile.setAttribute('aria-expanded', 'true');
-  document.body.style.overflow = 'hidden';
-  if (closeProfileSidebarBtn) closeProfileSidebarBtn.focus();
+function toggleProfileCard() {
+  if (!profileCard) return;
+  const isOpen = profileCard.classList.contains('open');
+  if (isOpen) {
+    closeProfileCard();
+  } else {
+    openProfileCard();
+  }
 }
 
-function closeProfileSidebar() {
-  if (!profileSidebar) return;
-  profileSidebar.classList.remove('open');
-  if (profileSidebarOverlay) profileSidebarOverlay.classList.remove('open');
-  profileSidebar.setAttribute('aria-hidden', 'true');
+function openProfileCard() {
+  if (!profileCard) return;
+  profileCard.classList.add('open');
+  profileCard.setAttribute('aria-hidden', 'false');
+  if (userProfile) {
+    userProfile.setAttribute('aria-expanded', 'true');
+    userProfile.classList.add('active');
+  }
+}
+
+function closeProfileCard() {
+  if (!profileCard) return;
+  profileCard.classList.remove('open');
+  profileCard.setAttribute('aria-hidden', 'true');
   if (userProfile) {
     userProfile.setAttribute('aria-expanded', 'false');
-    userProfile.focus();
+    userProfile.classList.remove('active');
   }
-  document.body.style.overflow = '';
 }
 
 if (userProfile) {
-  userProfile.addEventListener('click', openProfileSidebar);
+  userProfile.addEventListener('click', event => {
+    event.stopPropagation();
+    toggleProfileCard();
+  });
 }
-if (closeProfileSidebarBtn) {
-  closeProfileSidebarBtn.addEventListener('click', closeProfileSidebar);
-}
-if (profileSidebarOverlay) {
-  profileSidebarOverlay.addEventListener('click', closeProfileSidebar);
-}
+
+// Click outside the profile card to close
+document.addEventListener('click', event => {
+  if (!profileCard || !profileCard.classList.contains('open')) return;
+  const isInside = profileCard.contains(event.target) || (userProfile && userProfile.contains(event.target));
+  if (!isInside) {
+    closeProfileCard();
+  }
+});
+
+// Escape key to close
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && profileSidebar && profileSidebar.classList.contains('open')) {
-    closeProfileSidebar();
+  if (event.key === 'Escape' && profileCard && profileCard.classList.contains('open')) {
+    closeProfileCard();
+    if (userProfile) userProfile.focus();
   }
 });
 
