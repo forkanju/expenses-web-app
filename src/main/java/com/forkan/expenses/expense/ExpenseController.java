@@ -1,7 +1,10 @@
 package com.forkan.expenses.expense;
 
+import com.forkan.expenses.category.Category;
 import com.forkan.expenses.category.CategoryRepository;
+import com.forkan.expenses.security.AuthenticatedUserProvider;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -27,10 +30,19 @@ import java.util.Map;
 public class ExpenseController {
     private final ExpenseRepository repository;
     private final CategoryRepository categoryRepository;
+    private final AuthenticatedUserProvider userProvider;
 
-    public ExpenseController(ExpenseRepository repository, CategoryRepository categoryRepository) {
+    @Autowired
+    public ExpenseController(ExpenseRepository repository,
+                             CategoryRepository categoryRepository,
+                             AuthenticatedUserProvider userProvider) {
         this.repository = repository;
         this.categoryRepository = categoryRepository;
+        this.userProvider = userProvider;
+    }
+
+    public ExpenseController(ExpenseRepository repository, CategoryRepository categoryRepository) {
+        this(repository, categoryRepository, null);
     }
 
     @GetMapping
@@ -38,6 +50,12 @@ public class ExpenseController {
                                         @RequestParam(required = false) LocalDate from,
                                         @RequestParam(required = false) LocalDate to) {
         Specification<Expense> spec = (root, query, builder) -> builder.conjunction();
+
+        if (userProvider != null) {
+            String userId = userProvider.getCurrentUserSub();
+            spec = spec.and((root, query, builder) -> builder.equal(root.get("userId"), userId));
+        }
+
         if (category != null && !category.isBlank()) {
             String normalizedCategory = category.trim();
             spec = spec.and((root, query, builder) -> builder.equal(
@@ -56,21 +74,24 @@ public class ExpenseController {
 
     @GetMapping("/{id}")
     public ExpenseResponse getOne(@PathVariable Long id) {
-        return ExpenseResponse.from(findExpense(id));
+        String userId = userProvider != null ? userProvider.getCurrentUserSub() : null;
+        return ExpenseResponse.from(findExpense(id, userId));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ExpenseResponse create(@Valid @RequestBody ExpenseRequest request) {
-        String categoryName = validateCategory(request.category());
-        Expense expense = new Expense(request.title(), request.amount(), categoryName, request.expenseDate(), request.note());
+        String userId = userProvider != null ? userProvider.getCurrentUserSub() : null;
+        String categoryName = validateCategory(request.category(), userId);
+        Expense expense = new Expense(request.title(), request.amount(), categoryName, request.expenseDate(), request.note(), userId);
         return ExpenseResponse.from(repository.save(expense));
     }
 
     @PutMapping("/{id}")
     public ExpenseResponse update(@PathVariable Long id, @Valid @RequestBody ExpenseRequest request) {
-        String categoryName = validateCategory(request.category());
-        Expense expense = findExpense(id);
+        String userId = userProvider != null ? userProvider.getCurrentUserSub() : null;
+        Expense expense = findExpense(id, userId);
+        String categoryName = validateCategory(request.category(), userId);
         expense.update(request.title(), request.amount(), categoryName, request.expenseDate(), request.note());
         return ExpenseResponse.from(repository.save(expense));
     }
@@ -78,7 +99,8 @@ public class ExpenseController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
-        repository.delete(findExpense(id));
+        String userId = userProvider != null ? userProvider.getCurrentUserSub() : null;
+        repository.delete(findExpense(id, userId));
     }
 
     @GetMapping("/summary")
@@ -95,18 +117,27 @@ public class ExpenseController {
         return new ExpenseSummary(total, expenses.size(), byCategory);
     }
 
-    private Expense findExpense(Long id) {
+    private Expense findExpense(Long id, String userId) {
+        if (userId != null) {
+            return repository.findByIdAndUserId(id, userId).orElseThrow(() -> new ResourceNotFoundException(id));
+        }
         return repository.findById(id).orElseThrow(() -> new ResourceNotFoundException(id));
     }
 
-    private String validateCategory(String category) {
+    private String validateCategory(String category, String userId) {
         if (category == null || category.isBlank()) {
             throw new IllegalArgumentException("Please select a saved category");
         }
 
         String normalizedCategory = category.trim();
+        if (userId != null) {
+            return categoryRepository.findByNameIgnoreCaseAndUserId(normalizedCategory, userId)
+                    .map(Category::getName)
+                    .orElseThrow(() -> new IllegalArgumentException("Please select a saved category"));
+        }
+
         return categoryRepository.findByNameIgnoreCase(normalizedCategory)
-                .map(com.forkan.expenses.category.Category::getName)
+                .map(Category::getName)
                 .orElseThrow(() -> new IllegalArgumentException("Please select a saved category"));
     }
 }

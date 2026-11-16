@@ -129,6 +129,31 @@ if (dismissCategoryAlert) {
 }
 
 /* ---------------------------------------------------- */
+/* CSRF & Secure API Fetch Helper                       */
+/* ---------------------------------------------------- */
+function getCsrfToken() {
+  const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : '';
+}
+
+async function apiFetch(url, options = {}) {
+  const method = (options.method || 'GET').toUpperCase();
+  const headers = Object.assign({}, options.headers || {});
+  if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
+    const csrfToken = getCsrfToken();
+    if (csrfToken) {
+      headers['X-XSRF-TOKEN'] = csrfToken;
+    }
+  }
+  const response = await fetch(url, Object.assign({}, options, { headers }));
+  if (response.status === 401) {
+    window.location.href = '/login.html?unauthorized=true';
+    throw new Error('Unauthorized');
+  }
+  return response;
+}
+
+/* ---------------------------------------------------- */
 /* Data Fetching & Querying                             */
 /* ---------------------------------------------------- */
 function expenseQuery() {
@@ -139,7 +164,7 @@ function expenseQuery() {
 }
 
 async function loadCategories() {
-  const response = await fetch('/api/categories');
+  const response = await apiFetch('/api/categories');
   if (!response.ok) throw new Error('Could not load categories.');
   renderCategories(await response.json());
 }
@@ -173,8 +198,8 @@ async function loadExpenses() {
   const loadId = ++expenseLoadId;
   const suffix = expenseQuery();
   const [expenseResponse, summaryResponse] = await Promise.all([
-    fetch(`/api/expenses${suffix ? `?${suffix}` : ''}`),
-    fetch(`/api/expenses/summary${suffix ? `?${suffix}` : ''}`)
+    apiFetch(`/api/expenses${suffix ? `?${suffix}` : ''}`),
+    apiFetch(`/api/expenses/summary${suffix ? `?${suffix}` : ''}`)
   ]);
   if (!expenseResponse.ok || !summaryResponse.ok) throw new Error('Could not load expenses.');
   const [summary, expenses] = await Promise.all([summaryResponse.json(), expenseResponse.json()]);
@@ -427,7 +452,7 @@ expenseForm.addEventListener('submit', async event => {
   const data = Object.fromEntries(new FormData(expenseForm));
   data.amount = Number(data.amount);
   try {
-    const response = await fetch('/api/expenses', {
+    const response = await apiFetch('/api/expenses', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data)
@@ -447,7 +472,7 @@ categoryForm.addEventListener('submit', async event => {
   event.preventDefault();
   categoryMessage.textContent = '';
   try {
-    const response = await fetch('/api/categories', {
+    const response = await apiFetch('/api/categories', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: categoryName.value })
@@ -510,7 +535,7 @@ categoryList.addEventListener('click', async event => {
     const updatedName = window.prompt('Rename category to:', name);
     if (!updatedName?.trim()) return;
     try {
-      const response = await fetch(`/api/categories/${id}`, {
+      const response = await apiFetch(`/api/categories/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: updatedName.trim() })
@@ -531,7 +556,7 @@ categoryList.addEventListener('click', async event => {
     if (!window.confirm(`Are you sure you want to delete category "${name || ''}"?`)) return;
 
     try {
-      const response = await fetch(`/api/categories/${id}`, { method: 'DELETE' });
+      const response = await apiFetch(`/api/categories/${id}`, { method: 'DELETE' });
 
       if (!response.ok) {
         if (response.status === 409) {
@@ -621,7 +646,7 @@ if (editExpenseForm) {
     delete data.id;
 
     try {
-      const response = await fetch(`/api/expenses/${id}`, {
+      const response = await apiFetch(`/api/expenses/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
@@ -647,7 +672,7 @@ expenseList.addEventListener('click', async event => {
   if (action === 'delete') {
     if (!window.confirm('Delete this transaction?')) return;
     try {
-      const response = await fetch(`/api/expenses/${id}`, { method: 'DELETE' });
+      const response = await apiFetch(`/api/expenses/${id}`, { method: 'DELETE' });
       if (!response.ok) {
         showToast('Error', 'Could not delete expense.', 'error');
         return;
@@ -720,5 +745,47 @@ function showLoadError() {
   expenseList.innerHTML = '<p class="empty">Could not reach the API. Is the server running?</p>';
 }
 
-// Initial Data Load
-Promise.all([loadCategories(), loadExpenses()]).catch(showLoadError);
+/* ---------------------------------------------------- */
+/* Authentication & User Session Management             */
+/* ---------------------------------------------------- */
+async function checkAuth() {
+  try {
+    const res = await fetch('/api/auth/me');
+    if (res.status === 401) {
+      window.location.href = '/login.html?unauthorized=true';
+      return false;
+    }
+    const data = await res.json();
+    if (!data.authenticated) {
+      window.location.href = '/login.html?unauthorized=true';
+      return false;
+    }
+    const userProfile = document.querySelector('#userProfile');
+    const userAvatar = document.querySelector('#userAvatar');
+    const userName = document.querySelector('#userName');
+    const userEmail = document.querySelector('#userEmail');
+    const loginLinkBtn = document.querySelector('#loginLinkBtn');
+    if (loginLinkBtn) {
+      loginLinkBtn.style.display = 'none';
+    }
+    if (userProfile) {
+      userProfile.style.display = 'inline-flex';
+      if (userName) userName.textContent = data.name || 'User';
+      if (userEmail) userEmail.textContent = data.email || '';
+      if (userAvatar) {
+        userAvatar.src = data.picture || `https://ui-avatars.com/api/?name=${encodeURIComponent(data.name || 'User')}&background=0f766e&color=fff&size=64`;
+      }
+    }
+    return true;
+  } catch (e) {
+    console.error('Auth check error', e);
+    return true;
+  }
+}
+
+// Initial Data Load after Auth Verification
+checkAuth().then(authenticated => {
+  if (authenticated) {
+    Promise.all([loadCategories(), loadExpenses()]).catch(showLoadError);
+  }
+});

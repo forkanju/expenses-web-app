@@ -1,7 +1,10 @@
 package com.forkan.expenses.category;
 
 import com.forkan.expenses.expense.ExpenseRepository;
+import com.forkan.expenses.security.AuthenticatedUserProvider;
+import com.forkan.expenses.security.LegacyDataMigrationService;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -21,14 +24,35 @@ import java.util.List;
 public class CategoryController {
     private final CategoryRepository categoryRepository;
     private final ExpenseRepository expenseRepository;
+    private final AuthenticatedUserProvider userProvider;
+    private final LegacyDataMigrationService migrationService;
 
-    public CategoryController(CategoryRepository categoryRepository, ExpenseRepository expenseRepository) {
+    @Autowired
+    public CategoryController(CategoryRepository categoryRepository,
+                              ExpenseRepository expenseRepository,
+                              AuthenticatedUserProvider userProvider,
+                              LegacyDataMigrationService migrationService) {
         this.categoryRepository = categoryRepository;
         this.expenseRepository = expenseRepository;
+        this.userProvider = userProvider;
+        this.migrationService = migrationService;
+    }
+
+    public CategoryController(CategoryRepository categoryRepository, ExpenseRepository expenseRepository) {
+        this(categoryRepository, expenseRepository, null, null);
     }
 
     @GetMapping
     public List<CategoryResponse> getAll() {
+        if (userProvider != null) {
+            String userId = userProvider.getCurrentUserSub();
+            if (migrationService != null) {
+                migrationService.seedDefaultCategoriesIfEmpty(userId);
+            }
+            return categoryRepository.findAllByUserIdOrderByNameAsc(userId).stream()
+                    .map(CategoryResponse::from)
+                    .toList();
+        }
         return categoryRepository.findAllByOrderByNameAsc().stream().map(CategoryResponse::from).toList();
     }
 
@@ -36,44 +60,79 @@ public class CategoryController {
     @ResponseStatus(HttpStatus.CREATED)
     public CategoryResponse create(@Valid @RequestBody CategoryRequest request) {
         String name = request.name().trim();
-        ensureNameIsAvailable(name);
+        if (userProvider != null) {
+            String userId = userProvider.getCurrentUserSub();
+            ensureNameIsAvailable(name, userId, null);
+            return CategoryResponse.from(categoryRepository.save(new Category(name, userId)));
+        }
+        ensureNameIsAvailable(name, null, null);
         return CategoryResponse.from(categoryRepository.save(new Category(name)));
     }
 
     @PutMapping("/{id}")
     @Transactional
     public CategoryResponse update(@PathVariable Long id, @Valid @RequestBody CategoryRequest request) {
-        Category category = findCategory(id);
         String name = request.name().trim();
 
+        if (userProvider != null) {
+            String userId = userProvider.getCurrentUserSub();
+            Category category = findCategory(id, userId);
+
+            if (!category.getName().equals(name)) {
+                ensureNameIsAvailable(name, userId, id);
+                expenseRepository.renameCategoryIgnoreCaseAndUserId(category.getName(), name, userId);
+                category.rename(name);
+            }
+            return CategoryResponse.from(categoryRepository.save(category));
+        }
+
+        Category category = findCategory(id, null);
         if (!category.getName().equals(name)) {
-            ensureNameIsAvailable(name, id);
+            ensureNameIsAvailable(name, null, id);
             expenseRepository.renameCategoryIgnoreCase(category.getName(), name);
             category.rename(name);
         }
-
         return CategoryResponse.from(categoryRepository.save(category));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
-        Category category = findCategory(id);
+        if (userProvider != null) {
+            String userId = userProvider.getCurrentUserSub();
+            Category category = findCategory(id, userId);
+            if (expenseRepository.existsByCategoryIgnoreCaseAndUserId(category.getName(), userId)) {
+                throw new CategoryInUseException();
+            }
+            categoryRepository.delete(category);
+            return;
+        }
+
+        Category category = findCategory(id, null);
         if (expenseRepository.existsByCategoryIgnoreCase(category.getName())) {
             throw new CategoryInUseException();
         }
         categoryRepository.delete(category);
     }
 
-    private Category findCategory(Long id) {
+    private Category findCategory(Long id, String userId) {
+        if (userId != null) {
+            return categoryRepository.findByIdAndUserId(id, userId)
+                    .orElseThrow(() -> new CategoryNotFoundException(id));
+        }
         return categoryRepository.findById(id).orElseThrow(() -> new CategoryNotFoundException(id));
     }
 
-    private void ensureNameIsAvailable(String name) {
-        ensureNameIsAvailable(name, null);
-    }
+    private void ensureNameIsAvailable(String name, String userId, Long excludeId) {
+        if (userId != null) {
+            categoryRepository.findByNameIgnoreCaseAndUserId(name, userId)
+                    .filter(existing -> excludeId == null || !existing.getId().equals(excludeId))
+                    .ifPresent(existing -> {
+                        throw new IllegalArgumentException("A category with this name already exists");
+                    });
+            return;
+        }
 
-    private void ensureNameIsAvailable(String name, Long excludeId) {
         categoryRepository.findByNameIgnoreCase(name)
                 .filter(existing -> excludeId == null || !existing.getId().equals(excludeId))
                 .ifPresent(existing -> {

@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In | Expense Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=10">
+  <style>
+    .auth-page {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 16px;
+      background: radial-gradient(circle at 50% 15%, #f0fdfa 0%, #f8fafc 65%, #f1f5f9 100%);
+    }
+
+    .auth-container {
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .auth-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 36px 32px;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+      text-align: center;
+    }
+
+    .auth-header {
+      margin-bottom: 24px;
+    }
+
+    .auth-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--primary-light);
+      color: var(--primary);
+      border: 1px solid var(--primary-border);
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      margin-bottom: 14px;
+    }
+
+    .auth-title {
+      margin: 0 0 8px;
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text);
+    }
+
+    .auth-subtitle {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .auth-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .btn-google {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+      padding: 13px 20px;
+      background: #ffffff;
+      color: #1e293b;
+      border: 1.5px solid #cbd5e1;
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      transition: all 0.2s ease;
+    }
+
+    .btn-google:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-google:active {
+      transform: translateY(0);
+    }
+
+    .divider-row {
+      display: flex;
+      align-items: center;
+      margin: 16px 0;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .divider-row::before,
+    .divider-row::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .divider-row span {
+      padding: 0 12px;
+    }
+
+    .btn-demo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 11px 18px;
+      background: var(--surface-alt);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-demo:hover {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .auth-alert {
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-align: left;
+    }
+
+    .auth-alert-success {
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    .auth-alert-danger {
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+
+    .auth-alert-info {
+      background: #f0fdfa;
+      color: #115e59;
+      border: 1px solid #99f6e4;
+    }
+
+    .auth-alert-warning {
+      background: #fffbeb;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+
+    .setup-guide-box {
+      margin-top: 24px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: var(--radius-md);
+      padding: 16px;
+      text-align: left;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    .setup-guide-box h4 {
+      margin: 0 0 6px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .setup-guide-box ol {
+      margin: 6px 0 0;
+      padding-left: 20px;
+      line-height: 1.6;
+    }
+
+    .setup-guide-box code {
+      background: #e2e8f0;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.8em;
+      color: #0f172a;
+    }
+  </style>
+</head>
+<body class="auth-page">
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="auth-brand">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <span>SECURE FINANCE</span>
+        </div>
+        <h1 class="auth-title">Welcome Back</h1>
+        <p class="auth-subtitle">Sign in to organize your expenses, review interactive analytics, and manage budgets.</p>
+      </div>
+
+      <!-- Alert if user just logged out -->
+      <div id="logoutAlert" class="auth-alert auth-alert-success" style="display: none;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+        <span>You have been signed out successfully.</span>
+      </div>
+
+      <!-- Alert if OAuth2 login failed -->
+      <div id="errorAlert" class="auth-alert auth-alert-danger" style="display: none;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span>Google Sign-In failed or was cancelled. Please try again.</span>
+      </div>
+
+      <!-- Alert if unauthorized access -->
+      <div id="unauthAlert" class="auth-alert auth-alert-info" style="display: none;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span>Please sign in with Google to access your expense dashboard.</span>
+      </div>
+
+      <!-- Alert if Google client credentials are unset -->
+      <div id="placeholderAlert" class="auth-alert auth-alert-warning" style="display: none;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span>Google Client ID is currently unset. Set <code>GOOGLE_CLIENT_ID</code> or use demo login below.</span>
+      </div>
+
+      <div class="auth-actions">
+        <!-- Google Sign-in button -->
+        <a href="/oauth2/authorization/google" class="btn-google" id="googleLoginBtn">
+          <svg width="20" height="20" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </a>
+
+        <div class="divider-row">
+          <span>or testing mode</span>
+        </div>
+
+        <!-- Dev Mode Demo Login Button -->
+        <button type="button" class="btn-demo" id="demoLoginBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>Sign In as Demo User</span>
+        </button>
+      </div>
+
+      <!-- Quick Instructions for Google Cloud Console setup -->
+      <div class="setup-guide-box">
+        <h4>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          Google Cloud Setup Guide
+        </h4>
+        <ol>
+          <li>Open <strong>Google Cloud Console</strong> &gt; APIs &amp; Services &gt; Credentials.</li>
+          <li>Authorized Redirect URIs:
+            <br>• Local: <code>http://localhost:8080/login/oauth2/code/google</code>
+            <br>• Production: <code>https://expenses-web-app.onrender.com/login/oauth2/code/google</code>
+          </li>
+          <li>Set <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code> in IntelliJ Run Config or Render Environment Variables.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('loggedOut') === 'true') {
+      document.querySelector('#logoutAlert').style.display = 'flex';
+    }
+    if (urlParams.get('error') === 'true') {
+      document.querySelector('#errorAlert').style.display = 'flex';
+    }
+    if (urlParams.get('unauthorized') === 'true') {
+      document.querySelector('#unauthAlert').style.display = 'flex';
+    }
+
+    // Check backend auth status
+    fetch('/api/auth/status')
+      .then(res => res.json())
+      .then(data => {
+        if (!data.googleConfigured) {
+          document.querySelector('#placeholderAlert').style.display = 'flex';
+        }
+      })
+      .catch(() => {});
+
+    // Demo Login button handler
+    const demoBtn = document.querySelector('#demoLoginBtn');
+    if (demoBtn) {
+      demoBtn.addEventListener('click', async () => {
+        demoBtn.disabled = true;
+        demoBtn.textContent = 'Signing in...';
+        try {
+          const res = await fetch('/api/auth/dev-login', { method: 'POST' });
+          if (res.ok) {
+            window.location.href = '/';
+          } else {
+            alert('Failed to login demo user.');
+            demoBtn.disabled = false;
+            demoBtn.textContent = 'Sign In as Demo User';
+          }
+        } catch (e) {
+          alert('Network error during demo login.');
+          demoBtn.disabled = false;
+          demoBtn.textContent = 'Sign In as Demo User';
+        }
+      });
+    }
+  </script>
+</body>
+</html>
