@@ -50,9 +50,32 @@ const editExpenseDate = document.querySelector('#editExpenseDate');
 const editExpenseNote = document.querySelector('#editExpenseNote');
 const editExpenseMessage = document.querySelector('#editExpenseMessage');
 const cancelEditExpenseDialog = document.querySelector('#cancelEditExpenseDialog');
+
+// Profile Sidebar Elements
+const userProfile = document.querySelector('#userProfile');
+const userAvatar = document.querySelector('#userAvatar');
+const userName = document.querySelector('#userName');
+const userEmail = document.querySelector('#userEmail');
+const loginLinkBtn = document.querySelector('#loginLinkBtn');
+const profileSidebar = document.querySelector('#profileSidebar');
+const profileSidebarOverlay = document.querySelector('#profileSidebarOverlay');
+const closeProfileSidebarBtn = document.querySelector('#closeProfileSidebar');
+const sidebarUserAvatar = document.querySelector('#sidebarUserAvatar');
+const sidebarUserName = document.querySelector('#sidebarUserName');
+const sidebarUserEmail = document.querySelector('#sidebarUserEmail');
+const sidebarUserId = document.querySelector('#sidebarUserId');
+const sidebarEmailVerified = document.querySelector('#sidebarEmailVerified');
+const sidebarTotalAmount = document.querySelector('#sidebarTotalAmount');
+const sidebarTotalItems = document.querySelector('#sidebarTotalItems');
+
 let currentExpenses = [];
 
-const money = new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT' });
+const money = {
+  format(val) {
+    const num = Number(val) || 0;
+    return `Tk ${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+};
 let expenseLoadId = 0;
 
 // Set today's date in header & default form date
@@ -246,21 +269,33 @@ function renderSummary(summary) {
   totalItems.textContent = items;
   const top = Object.entries(summary.totalByCategory || {}).sort((a, b) => Number(b[1]) - Number(a[1]))[0];
   topCategory.textContent = top ? top[0] : '—';
+  if (sidebarTotalAmount) sidebarTotalAmount.textContent = money.format(total);
+  if (sidebarTotalItems) sidebarTotalItems.textContent = items;
 }
 
 function renderDashboard(expenses, summary) {
   const total = Number(summary.totalAmount) || 0;
   const items = Number(summary.totalItems) || 0;
 
-  // Daily Average calculation
-  const uniqueDays = new Set(expenses.map(e => e.expenseDate)).size;
-  let daysCount = Math.max(1, uniqueDays);
-  let subText = `per day (${uniqueDays} active day${uniqueDays === 1 ? '' : 's'})`;
+  // Daily Average calculation:
+  // E.g. If today is Nov 16, calculate average from Nov 1 to Nov 16 (divide total by 16)
+  const now = new Date();
+  const currentDayOfMonth = now.getDate();
+  const monthName = now.toLocaleString('en-US', { month: 'short' });
+  let daysCount = Math.max(1, currentDayOfMonth);
+  let subText = `per day (1–${currentDayOfMonth} ${monthName}: ${daysCount} days)`;
 
   if (fromFilter.value && toFilter.value) {
     const dFrom = new Date(`${fromFilter.value}T00:00:00`);
     const dTo = new Date(`${toFilter.value}T00:00:00`);
     const diffDays = Math.round((dTo - dFrom) / (1000 * 60 * 60 * 24)) + 1;
+    if (diffDays > 0) {
+      daysCount = diffDays;
+      subText = `per day (over ${daysCount} days)`;
+    }
+  } else if (fromFilter.value) {
+    const dFrom = new Date(`${fromFilter.value}T00:00:00`);
+    const diffDays = Math.round((now - dFrom) / (1000 * 60 * 60 * 24)) + 1;
     if (diffDays > 0) {
       daysCount = diffDays;
       subText = `per day (over ${daysCount} days)`;
@@ -274,7 +309,7 @@ function renderDashboard(expenses, summary) {
   kpiTotalItems.textContent = `${items} transaction${items === 1 ? '' : 's'}`;
   kpiAvgAmount.textContent = money.format(avgPerDay);
   if (kpiAvgSub) {
-    kpiAvgSub.textContent = uniqueDays > 0 ? subText : 'per day (0 days)';
+    kpiAvgSub.textContent = total > 0 ? subText : 'per day (0 records)';
   }
 
   const sortedByAmount = [...expenses].sort((a, b) => Number(b.amount) - Number(a.amount));
@@ -382,16 +417,37 @@ function renderTimelineChart(expenses) {
         const val = dateMap.get(date);
         const heightPct = Math.max(Math.round((val / maxVal) * 100), 8);
         const dayLabel = formatShortDate(date);
+
+        // Threshold coloring:
+        // > 500 Tk: Red
+        // > 300 Tk: Orange
+        // > 100 Tk: Yellow
+        // <= 100 Tk: Default Teal
+        let colorClass = 'bar-default';
+        if (val > 500) {
+          colorClass = 'bar-red';
+        } else if (val > 300) {
+          colorClass = 'bar-orange';
+        } else if (val > 100) {
+          colorClass = 'bar-yellow';
+        }
+
         return `
           <div class="chart-col">
             <div class="chart-tooltip">${escapeHtml(formatDate(date))}: ${money.format(val)}</div>
             <div class="chart-bar-outer">
-              <div class="chart-bar-inner" style="height: ${heightPct}%;"></div>
+              <div class="chart-bar-inner ${colorClass}" style="height: ${heightPct}%;"></div>
             </div>
             <span class="chart-x-label">${dayLabel}</span>
           </div>
         `;
       }).join('')}
+    </div>
+    <div class="chart-legend">
+      <span class="legend-item"><span class="legend-dot bar-default"></span>&le; Tk 100</span>
+      <span class="legend-item"><span class="legend-dot bar-yellow"></span>&gt; Tk 100</span>
+      <span class="legend-item"><span class="legend-dot bar-orange"></span>&gt; Tk 300</span>
+      <span class="legend-item"><span class="legend-dot bar-red"></span>&gt; Tk 500</span>
     </div>
   `;
 }
@@ -791,11 +847,9 @@ async function checkAuth() {
       window.location.href = '/login?unauthorized=true';
       return false;
     }
-    const userProfile = document.querySelector('#userProfile');
-    const userAvatar = document.querySelector('#userAvatar');
-    const userName = document.querySelector('#userName');
-    const userEmail = document.querySelector('#userEmail');
-    const loginLinkBtn = document.querySelector('#loginLinkBtn');
+
+    const avatarUrl = data.picture || `https://ui-avatars.com/api/?name=${encodeURIComponent(data.name || 'User')}&background=0f766e&color=fff&size=128`;
+
     if (loginLinkBtn) {
       loginLinkBtn.style.display = 'none';
     }
@@ -803,16 +857,64 @@ async function checkAuth() {
       userProfile.style.display = 'inline-flex';
       if (userName) userName.textContent = data.name || 'User';
       if (userEmail) userEmail.textContent = data.email || '';
-      if (userAvatar) {
-        userAvatar.src = data.picture || `https://ui-avatars.com/api/?name=${encodeURIComponent(data.name || 'User')}&background=0f766e&color=fff&size=64`;
-      }
+      if (userAvatar) userAvatar.src = avatarUrl;
     }
+
+    // Populate Sidebar Details
+    if (sidebarUserAvatar) sidebarUserAvatar.src = avatarUrl;
+    if (sidebarUserName) sidebarUserName.textContent = data.name || 'User';
+    if (sidebarUserEmail) sidebarUserEmail.textContent = data.email || '';
+    if (sidebarUserId) sidebarUserId.textContent = data.id ? `#${data.id}` : (data.sub ? `#${data.sub.slice(-6)}` : '#1');
+    if (sidebarEmailVerified) {
+      sidebarEmailVerified.style.display = data.emailVerified === false ? 'none' : 'inline-flex';
+    }
+
     return true;
   } catch (e) {
     console.error('Auth check error', e);
     return true;
   }
 }
+
+/* ---------------------------------------------------- */
+/* User Profile Sidebar (Drawer) Handlers               */
+/* ---------------------------------------------------- */
+function openProfileSidebar() {
+  if (!profileSidebar) return;
+  profileSidebar.classList.add('open');
+  if (profileSidebarOverlay) profileSidebarOverlay.classList.add('open');
+  profileSidebar.setAttribute('aria-hidden', 'false');
+  if (userProfile) userProfile.setAttribute('aria-expanded', 'true');
+  document.body.style.overflow = 'hidden';
+  if (closeProfileSidebarBtn) closeProfileSidebarBtn.focus();
+}
+
+function closeProfileSidebar() {
+  if (!profileSidebar) return;
+  profileSidebar.classList.remove('open');
+  if (profileSidebarOverlay) profileSidebarOverlay.classList.remove('open');
+  profileSidebar.setAttribute('aria-hidden', 'true');
+  if (userProfile) {
+    userProfile.setAttribute('aria-expanded', 'false');
+    userProfile.focus();
+  }
+  document.body.style.overflow = '';
+}
+
+if (userProfile) {
+  userProfile.addEventListener('click', openProfileSidebar);
+}
+if (closeProfileSidebarBtn) {
+  closeProfileSidebarBtn.addEventListener('click', closeProfileSidebar);
+}
+if (profileSidebarOverlay) {
+  profileSidebarOverlay.addEventListener('click', closeProfileSidebar);
+}
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && profileSidebar && profileSidebar.classList.contains('open')) {
+    closeProfileSidebar();
+  }
+});
 
 // Initial Data Load after Auth Verification
 checkAuth().then(authenticated => {
