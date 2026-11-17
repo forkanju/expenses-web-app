@@ -865,18 +865,23 @@ h1 {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
 }
 
 .breakdown-name-group {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .breakdown-name {
   font-size: 0.88rem;
   font-weight: 700;
   color: var(--text);
+  min-width: 0;
+  word-break: break-word;
 }
 
 .breakdown-count {
@@ -885,14 +890,20 @@ h1 {
   color: var(--text-muted);
   background: #ffffff;
   border: 1px solid var(--border);
-  padding: 1px 7px;
+  padding: 2px 8px;
   border-radius: var(--radius-pill);
+  white-space: nowrap;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  line-height: 1.2;
 }
 
 .breakdown-stats {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-shrink: 0;
 }
 
 .breakdown-amount {
@@ -1944,9 +1955,18 @@ dialog::backdrop {
     grid-column: 1 / -1;
   }
 
-  .filters-container select,
-  .filters-container input {
+  .filter-item {
+    min-width: 0;
     width: 100%;
+    box-sizing: border-box;
+  }
+
+  .filters-container select,
+  .filters-container input,
+  .filters-container input[type="date"] {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     box-sizing: border-box;
   }
 
@@ -1977,7 +1997,64 @@ dialog::backdrop {
   }
 
   .filters-container {
-    grid-template-columns: 1fr;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    box-sizing: border-box;
+  }
+
+  .filter-category {
+    grid-column: 1 / -1;
+  }
+
+  .filter-item {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .filters-container select,
+  .filters-container input,
+  .filters-container input[type="date"] {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .breakdown-info {
+    gap: 6px;
+  }
+
+  .breakdown-name-group {
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .breakdown-name {
+    font-size: 0.84rem;
+  }
+
+  .breakdown-count {
+    font-size: 0.7rem;
+    padding: 2px 7px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .breakdown-stats {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .breakdown-amount {
+    font-size: 0.88rem;
+  }
+
+  .breakdown-percentage {
+    font-size: 0.74rem;
+    min-width: 38px;
   }
 
   .expense-item {

@@ -359,7 +359,7 @@ function renderDashboard(expenses, summary) {
           <div class="breakdown-info">
             <div class="breakdown-name-group">
               <span class="breakdown-name">${escapeHtml(catName)}</span>
-              <span class="breakdown-count">${count} entry${count === 1 ? '' : 's'}</span>
+              <span class="breakdown-count">${count} ${count === 1 ? 'entry' : 'entries'}</span>
             </div>
             <div class="breakdown-stats">
               <span class="breakdown-amount">${money.format(catAmount)}</span>
