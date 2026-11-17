@@ -34,6 +34,12 @@
   box-sizing: border-box;
 }
 
+html {
+  overflow-x: hidden;
+  max-width: 100vw;
+  width: 100%;
+}
+
 body {
   margin: 0;
   color: var(--text);
@@ -42,13 +48,18 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   line-height: 1.5;
+  overflow-x: hidden;
+  max-width: 100vw;
+  width: 100%;
 }
 
 /* App Shell */
 .app-shell {
   width: min(1200px, calc(100% - 32px));
+  max-width: 100%;
   margin: 0 auto;
   padding: 28px 0 48px;
+  box-sizing: border-box;
 }
 
 /* Floating Toast Notification System */
@@ -621,6 +632,9 @@ h1 {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .view-switcher {
@@ -691,6 +705,9 @@ h1 {
 .view-panel {
   display: none;
   animation: fadeIn 0.2s ease-out;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .view-panel.active {
@@ -708,6 +725,9 @@ h1 {
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: 16px;
   margin-bottom: 24px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .kpi-card {
@@ -720,6 +740,10 @@ h1 {
   gap: 14px;
   box-shadow: var(--shadow-sm);
   transition: transform 0.2s, box-shadow 0.2s;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
 }
 
 .kpi-card:hover {
@@ -797,6 +821,17 @@ h1 {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 20px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.report-panel {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
 }
 
 .report-panel.full-width {
@@ -895,6 +930,11 @@ h1 {
   flex-direction: column;
   justify-content: flex-end;
   padding-top: 10px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .chart-bars-wrap {
@@ -905,10 +945,13 @@ h1 {
   height: 170px;
   border-bottom: 2px solid var(--border);
   padding: 0 4px 4px;
+  min-width: 100%;
+  box-sizing: border-box;
 }
 
 .chart-col {
-  flex: 1;
+  flex: 1 0 32px;
+  min-width: 32px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1787,19 +1830,26 @@ dialog::backdrop {
 /* Responsive Media Queries */
 @media (max-width: 992px) {
   .reports-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
+    width: 100%;
+    box-sizing: border-box;
   }
 
   .content-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 18px;
+    width: 100%;
+    box-sizing: border-box;
   }
 }
 
 @media (max-width: 768px) {
   .app-shell {
+    width: calc(100% - 24px);
+    max-width: 100%;
     padding: 18px 0 36px;
+    box-sizing: border-box;
   }
 
   .app-header {
@@ -1807,6 +1857,8 @@ dialog::backdrop {
     align-items: flex-start;
     gap: 12px;
     margin-bottom: 16px;
+    width: 100%;
+    box-sizing: border-box;
   }
 
   .profile-dropdown-card {
@@ -1821,11 +1873,15 @@ dialog::backdrop {
     flex-direction: column;
     align-items: stretch;
     gap: 10px;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
   }
 
   .view-switcher {
     width: 100%;
     display: flex;
+    box-sizing: border-box;
   }
 
   .view-btn {
@@ -1835,6 +1891,8 @@ dialog::backdrop {
 
   .quick-presets {
     justify-content: flex-start;
+    width: 100%;
+    box-sizing: border-box;
   }
 
   .today-badge {
@@ -1842,13 +1900,36 @@ dialog::backdrop {
   }
 
   .kpi-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .kpi-card {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    min-width: 0;
+  }
+
+  .reports-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    min-width: 0;
   }
 
   .panel {
     padding: 18px 16px;
     border-radius: var(--radius-md);
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    min-width: 0;
   }
 
   .filters-container {
@@ -1856,6 +1937,7 @@ dialog::backdrop {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
+    box-sizing: border-box;
   }
 
   .filter-category {
@@ -1865,19 +1947,24 @@ dialog::backdrop {
   .filters-container select,
   .filters-container input {
     width: 100%;
+    box-sizing: border-box;
   }
 
   .toast-container {
     top: 12px;
     right: 12px;
     width: calc(100% - 24px);
+    max-width: calc(100% - 24px);
+    box-sizing: border-box;
   }
 }
 
 @media (max-width: 520px) {
   .app-shell {
     width: calc(100% - 20px);
+    max-width: 100%;
     padding: 14px 0 28px;
+    box-sizing: border-box;
   }
 
   h1 {
