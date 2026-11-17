@@ -326,7 +326,12 @@ function renderDashboard(expenses, summary) {
 
   if (highest) {
     kpiHighestAmount.textContent = money.format(highest.amount);
-    kpiHighestTitle.textContent = `${highest.title} (${highest.category})`;
+    const displayTitle = getExpenseTitle(highest);
+    if (displayTitle.toLowerCase() !== highest.category.toLowerCase()) {
+      kpiHighestTitle.textContent = `${displayTitle} (${highest.category})`;
+    } else {
+      kpiHighestTitle.textContent = highest.category;
+    }
   } else {
     kpiHighestAmount.textContent = money.format(0);
     kpiHighestTitle.textContent = 'No records';
@@ -385,12 +390,13 @@ function renderDashboard(expenses, summary) {
     topExpensesReport.innerHTML = top5.map((expense, idx) => {
       const rank = idx + 1;
       const rankClass = rank <= 3 ? `rank-${rank}` : '';
+      const displayTitle = getExpenseTitle(expense);
       return `
         <div class="top-expense-row">
           <div class="top-expense-left">
             <div class="rank-pill ${rankClass}">#${rank}</div>
             <div class="top-expense-title-group">
-              <span class="top-expense-title">${escapeHtml(expense.title)}</span>
+              <span class="top-expense-title">${escapeHtml(displayTitle)}</span>
               <div class="top-expense-sub">
                 <span class="category-badge">${escapeHtml(expense.category)}</span>
                 <span>${formatDate(expense.expenseDate)}</span>
@@ -477,11 +483,14 @@ function renderExpenses(expenses) {
 
   expenseList.innerHTML = expenses
     .sort((a, b) => b.expenseDate.localeCompare(a.expenseDate))
-    .map(expense => `
+    .map(expense => {
+      const displayTitle = getExpenseTitle(expense);
+      const hasSeparateNote = expense.note && expense.note.trim() && expense.note.trim().toLowerCase() !== displayTitle.toLowerCase();
+      return `
       <article class="expense-item">
         <div class="expense-primary">
           <div class="expense-header-line">
-            <span class="expense-title">${escapeHtml(expense.title)}</span>
+            <span class="expense-title">${escapeHtml(displayTitle)}</span>
             <span class="category-badge">${escapeHtml(expense.category)}</span>
           </div>
           <div class="expense-meta">
@@ -489,7 +498,7 @@ function renderExpenses(expenses) {
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
               ${formatDate(expense.expenseDate)}
             </span>
-            ${expense.note ? `<span class="expense-note" title="${escapeHtml(expense.note)}">
+            ${hasSeparateNote ? `<span class="expense-note" title="${escapeHtml(expense.note)}">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
               ${escapeHtml(expense.note)}
             </span>` : ''}
@@ -514,8 +523,15 @@ function renderExpenses(expenses) {
             </button>
           </div>
         </div>
-      </article>`
-    ).join('');
+      </article>`;
+    }).join('');
+}
+
+function getExpenseTitle(expense) {
+  if (expense.note && expense.note.trim()) {
+    return expense.note.trim();
+  }
+  return expense.category || expense.title || 'Expense';
 }
 
 function formatDate(date) {
@@ -543,7 +559,7 @@ expenseForm.addEventListener('submit', async event => {
   formMessage.textContent = '';
   const data = Object.fromEntries(new FormData(expenseForm));
   data.amount = Number(data.amount);
-  data.title = data.category;
+  data.title = (data.note && data.note.trim()) ? data.note.trim() : data.category;
   try {
     const response = await apiFetch('/api/expenses', {
       method: 'POST',
@@ -737,7 +753,7 @@ if (editExpenseForm) {
     const data = Object.fromEntries(new FormData(editExpenseForm));
     data.amount = Number(data.amount);
     delete data.id;
-    data.title = data.category || (editExpenseTitle ? editExpenseTitle.value : '');
+    data.title = (data.note && data.note.trim()) ? data.note.trim() : (data.category || (editExpenseTitle ? editExpenseTitle.value : ''));
 
     try {
       const response = await apiFetch(`/api/expenses/${id}`, {

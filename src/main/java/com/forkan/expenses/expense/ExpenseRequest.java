@@ -15,6 +15,12 @@ public record ExpenseRequest(
         String note
 ) {
     public String effectiveTitle() {
-        return (title != null && !title.isBlank()) ? title.trim() : category;
+        if (title != null && !title.isBlank()) {
+            return title.trim();
+        }
+        if (note != null && !note.isBlank()) {
+            return note.trim();
+        }
+        return category;
     }
 }
