@@ -15,6 +15,10 @@ const totalItems = document.querySelector('#totalItems');
 const topCategory = document.querySelector('#topCategory');
 const listSubtitle = document.querySelector('#listSubtitle');
 
+// Manage Expenses Total Elements
+const manageTotalAmount = document.querySelector('#manageTotalAmount');
+const addExpenseTotalPill = document.querySelector('#addExpenseTotalPill');
+
 // Dashboard & KPI Elements
 const kpiTotalAmount = document.querySelector('#kpiTotalAmount');
 const kpiTotalItems = document.querySelector('#kpiTotalItems');
@@ -270,6 +274,12 @@ function renderSummary(summary) {
   topCategory.textContent = top ? top[0] : '—';
   if (cardTotalAmount) cardTotalAmount.textContent = money.format(total);
   if (cardTotalItems) cardTotalItems.textContent = items;
+
+  // Update Manage Expenses view total highlights
+  if (manageTotalAmount) manageTotalAmount.textContent = money.format(total);
+  if (addExpenseTotalPill) {
+    addExpenseTotalPill.title = `Total: ${money.format(total)} (${items} transaction${items === 1 ? '' : 's'})`;
+  }
 }
 
 function renderDashboard(expenses, summary) {

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=8">
+  <link rel="stylesheet" href="/styles.css?v=11">
 </head>
 <body>
   <!-- Floating Toast Notifications Container -->
@@ -251,11 +251,17 @@
         <aside class="side-column">
           <section class="panel form-panel">
             <div class="panel-heading">
-              <div class="panel-title-row">
-                <span class="panel-icon">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-                </span>
-                <h2>Add Expense</h2>
+              <div class="panel-title-row add-expense-title-row">
+                <div class="panel-title-left">
+                  <span class="panel-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                  </span>
+                  <h2>Add Expense</h2>
+                </div>
+                <div class="add-expense-total-pill" id="addExpenseTotalPill" title="Total expenses">
+                  <span class="total-pill-tag">Total</span>
+                  <strong class="total-pill-amount" id="manageTotalAmount">৳0.00</strong>
+                </div>
               </div>
               <p>Log a new transaction to your records.</p>
             </div>
