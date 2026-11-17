@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=14">
+  <link rel="stylesheet" href="/styles.css?v=15">
 </head>
 <body>
   <!-- Floating Toast Notifications Container -->
@@ -267,9 +267,18 @@
             </div>
 
             <form id="expenseForm">
+              <input type="hidden" id="expenseTitle" name="title">
+
               <div class="form-group">
-                <label for="expenseTitle">Title</label>
-                <input id="expenseTitle" name="title" placeholder="e.g. Grocery shopping" required maxlength="100">
+                <label for="expenseCategory">Category</label>
+                <div class="category-select-row">
+                  <select id="expenseCategory" name="category" required>
+                    <option value="">Select category</option>
+                  </select>
+                  <button class="add-category-button" id="openCategoryDialog" type="button" aria-label="Add category" aria-haspopup="dialog" title="Add new category">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  </button>
+                </div>
               </div>
 
               <div class="two-columns">
@@ -282,26 +291,14 @@
                 </div>
 
                 <div class="form-group">
-                  <label for="expenseCategory">Category</label>
-                  <div class="category-select-row">
-                    <select id="expenseCategory" name="category" required>
-                      <option value="">Select category</option>
-                    </select>
-                    <button class="add-category-button" id="openCategoryDialog" type="button" aria-label="Add category" aria-haspopup="dialog" title="Add new category">
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                    </button>
-                  </div>
+                  <label for="expenseDate">Date</label>
+                  <input id="expenseDate" name="expenseDate" type="date" required>
                 </div>
               </div>
 
               <div class="form-group">
-                <label for="expenseDate">Date</label>
-                <input id="expenseDate" name="expenseDate" type="date" required>
-              </div>
-
-              <div class="form-group">
                 <label for="expenseNote">Note <span>(optional)</span></label>
-                <textarea id="expenseNote" name="note" placeholder="Any extra details or remarks?" maxlength="500"></textarea>
+                <textarea id="expenseNote" name="note" placeholder="Any extra details or remarks?" maxlength="500" rows="2"></textarea>
               </div>
 
               <button type="submit" class="submit-button">
@@ -413,9 +410,13 @@
       </div>
       <form id="editExpenseForm">
         <input type="hidden" id="editExpenseId" name="id">
+        <input type="hidden" id="editExpenseTitle" name="title">
+
         <div class="form-group">
-          <label for="editExpenseTitle">Title</label>
-          <input id="editExpenseTitle" name="title" required maxlength="100">
+          <label for="editExpenseCategory">Category</label>
+          <select id="editExpenseCategory" name="category" required>
+            <option value="">Select category</option>
+          </select>
         </div>
 
         <div class="two-columns">
@@ -428,21 +429,14 @@
           </div>
 
           <div class="form-group">
-            <label for="editExpenseCategory">Category</label>
-            <select id="editExpenseCategory" name="category" required>
-              <option value="">Select category</option>
-            </select>
+            <label for="editExpenseDate">Date</label>
+            <input id="editExpenseDate" name="expenseDate" type="date" required>
           </div>
         </div>
 
         <div class="form-group">
-          <label for="editExpenseDate">Date</label>
-          <input id="editExpenseDate" name="expenseDate" type="date" required>
-        </div>
-
-        <div class="form-group">
           <label for="editExpenseNote">Note <span>(optional)</span></label>
-          <textarea id="editExpenseNote" name="note" maxlength="500"></textarea>
+          <textarea id="editExpenseNote" name="note" maxlength="500" rows="2"></textarea>
         </div>
 
         <div class="dialog-actions">
@@ -454,6 +448,6 @@
     </div>
   </dialog>
 
-  <script src="/app.js?v=15"></script>
+  <script src="/app.js?v=16"></script>
 </body>
 </html>

@@ -96,7 +96,7 @@ public class ExpenseController {
     public ExpenseResponse create(@Valid @RequestBody ExpenseRequest request) {
         String userId = userProvider != null ? userProvider.getCurrentUserSub() : null;
         String categoryName = validateCategory(request.category(), userId);
-        Expense expense = new Expense(request.title(), request.amount(), categoryName, request.expenseDate(), request.note(), userId);
+        Expense expense = new Expense(request.effectiveTitle(), request.amount(), categoryName, request.expenseDate(), request.note(), userId);
         return ExpenseResponse.from(repository.save(expense));
     }
 
@@ -106,7 +106,7 @@ public class ExpenseController {
         String userId = userProvider != null ? userProvider.getCurrentUserSub() : null;
         Expense expense = findExpense(id, userId);
         String categoryName = validateCategory(request.category(), userId);
-        expense.update(request.title(), request.amount(), categoryName, request.expenseDate(), request.note());
+        expense.update(request.effectiveTitle(), request.amount(), categoryName, request.expenseDate(), request.note());
         return ExpenseResponse.from(repository.save(expense));
     }
 

@@ -543,6 +543,7 @@ expenseForm.addEventListener('submit', async event => {
   formMessage.textContent = '';
   const data = Object.fromEntries(new FormData(expenseForm));
   data.amount = Number(data.amount);
+  data.title = data.category;
   try {
     const response = await apiFetch('/api/expenses', {
       method: 'POST',
@@ -700,7 +701,7 @@ function openEditExpenseModal(id) {
     editExpenseDialog.classList.add('dialog-fallback-open');
     editExpenseDialog.setAttribute('open', '');
   }
-  editExpenseTitle.focus();
+  editExpenseAmount.focus();
 }
 
 function closeEditExpenseModal() {
@@ -736,6 +737,7 @@ if (editExpenseForm) {
     const data = Object.fromEntries(new FormData(editExpenseForm));
     data.amount = Number(data.amount);
     delete data.id;
+    data.title = data.category || (editExpenseTitle ? editExpenseTitle.value : '');
 
     try {
       const response = await apiFetch(`/api/expenses/${id}`, {
