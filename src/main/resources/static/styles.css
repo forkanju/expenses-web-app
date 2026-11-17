@@ -1185,10 +1185,14 @@ h2 {
 /* Forms */
 form {
   margin: 0;
+  width: 100%;
 }
 
 .form-group {
   margin-bottom: 13px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 label {
@@ -1208,6 +1212,9 @@ label span {
 input, select, textarea {
   display: block;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   color: var(--text);
   background: #ffffff;
   border: 1px solid #cbd5e1;
@@ -1217,6 +1224,39 @@ input, select, textarea {
   padding: 9px 12px;
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+/* Explicit date input sizing & WebKit appearance normalization */
+input[type="date"] {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-color: #ffffff;
+  min-height: 40px;
+  line-height: normal;
+}
+
+/* Fix iOS Safari centering & extra spacing on date inputs */
+input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+  min-height: 1.3em;
+  margin: 0;
+  padding: 0;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.6;
+  transition: opacity 0.15s;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
 }
 
 input:focus, select:focus, textarea:focus {
@@ -1769,6 +1809,14 @@ dialog::backdrop {
     margin-bottom: 16px;
   }
 
+  .profile-dropdown-card {
+    left: 0;
+    right: auto;
+    width: min(320px, calc(100vw - 32px));
+    max-width: calc(100vw - 32px);
+    transform-origin: top left;
+  }
+
   .toolbar-row {
     flex-direction: column;
     align-items: stretch;
@@ -1876,8 +1924,10 @@ dialog::backdrop {
   }
 
   .profile-dropdown-card {
-    right: 0;
-    width: calc(100vw - 24px);
-    max-width: 310px;
+    left: 0;
+    right: auto;
+    width: min(320px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    transform-origin: top left;
   }
 }

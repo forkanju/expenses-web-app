@@ -908,12 +908,29 @@ function openProfileCard() {
     userProfile.setAttribute('aria-expanded', 'true');
     userProfile.classList.add('active');
   }
+
+  // Ensure card stays fully visible inside viewport on mobile
+  requestAnimationFrame(() => {
+    const rect = profileCard.getBoundingClientRect();
+    if (rect.left < 10) {
+      profileCard.style.left = '0';
+      profileCard.style.right = 'auto';
+      profileCard.style.transformOrigin = 'top left';
+    } else if (rect.right > window.innerWidth - 10) {
+      profileCard.style.left = 'auto';
+      profileCard.style.right = '0';
+      profileCard.style.transformOrigin = 'top right';
+    }
+  });
 }
 
 function closeProfileCard() {
   if (!profileCard) return;
   profileCard.classList.remove('open');
   profileCard.setAttribute('aria-hidden', 'true');
+  profileCard.style.left = '';
+  profileCard.style.right = '';
+  profileCard.style.transformOrigin = '';
   if (userProfile) {
     userProfile.setAttribute('aria-expanded', 'false');
     userProfile.classList.remove('active');
