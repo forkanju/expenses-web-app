@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=27">
+  <link rel="stylesheet" href="/styles.css?v=28">
 </head>
 <body>
   <!-- Floating Toast Notifications Container -->
@@ -506,6 +506,10 @@
           <div class="trip-banner-content">
             <div class="trip-banner-tags">
               <span id="tripStatusBadge" class="status-pill status-active">ACTIVE</span>
+              <span id="tripSettledBadge" class="status-pill status-settled" style="display: none;">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>ALL BALANCES SETTLED</span>
+              </span>
               <span id="tripRoleBadge" class="status-pill role-pill">OWNER</span>
               <span id="tripDestinationBadge" class="destination-pill" style="display: none;">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
@@ -537,6 +541,16 @@
               <span class="kpi-mini-label">Settled Payments</span>
               <strong id="tripTotalSettledKPI" class="kpi-mini-val">৳0.00</strong>
             </div>
+          </div>
+        </div>
+
+        <!-- Settled Completion Banner (Visible when all balances are settled) -->
+        <div id="tripSettledBanner" class="trip-settled-banner" style="display: none;">
+          <div class="settled-banner-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="16 10 11 15 8 12"/></svg>
+          </div>
+          <div class="settled-banner-text">
+            <strong>Trip Complete & All Balances Settled:</strong> Every member account is balanced. No pending settlement transfers needed!
           </div>
         </div>
 
@@ -1229,7 +1243,7 @@
     </div>
   </dialog>
 
-  <script src="/app.js?v=27"></script>
-  <script src="/trip.js?v=27"></script>
+  <script src="/app.js?v=28"></script>
+  <script src="/trip.js?v=28"></script>
 </body>
 </html>

@@ -11,9 +11,12 @@ import com.forkan.expenses.trip.entity.Trip;
 import com.forkan.expenses.trip.entity.TripCategory;
 import com.forkan.expenses.trip.entity.TripExpense;
 import com.forkan.expenses.trip.entity.TripMember;
+import com.forkan.expenses.trip.enums.SettlementStatus;
+import com.forkan.expenses.trip.enums.TripStatus;
 import com.forkan.expenses.trip.repository.TripCategoryRepository;
 import com.forkan.expenses.trip.repository.TripExpenseRepository;
 import com.forkan.expenses.trip.repository.TripMemberRepository;
+import com.forkan.expenses.trip.repository.TripRepository;
 import com.forkan.expenses.trip.repository.TripSettlementPaymentRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +39,7 @@ public class TripSummaryService {
     private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
 
     private final TripSecurityService securityService;
+    private final TripRepository tripRepository;
     private final TripMemberRepository memberRepository;
     private final TripExpenseRepository expenseRepository;
     private final TripCategoryRepository categoryRepository;
@@ -45,6 +49,7 @@ public class TripSummaryService {
     private final TripSettlementService settlementService;
 
     public TripSummaryService(TripSecurityService securityService,
+                              TripRepository tripRepository,
                               TripMemberRepository memberRepository,
                               TripExpenseRepository expenseRepository,
                               TripCategoryRepository categoryRepository,
@@ -53,6 +58,7 @@ public class TripSummaryService {
                               TripExpenseService expenseService,
                               TripSettlementService settlementService) {
         this.securityService = securityService;
+        this.tripRepository = tripRepository;
         this.memberRepository = memberRepository;
         this.expenseRepository = expenseRepository;
         this.categoryRepository = categoryRepository;
@@ -62,7 +68,7 @@ public class TripSummaryService {
         this.settlementService = settlementService;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public TripSummaryResponse getTripSummary(Long tripId, Long currentUserId) {
         securityService.requireActiveMember(tripId, currentUserId);
         Trip trip = securityService.getTripOrThrow(tripId);
@@ -138,6 +144,15 @@ public class TripSummaryService {
         // Settlement summary
         TripSettlementSummaryResponse settlementSummary = settlementService.getSettlementSummary(tripId, currentUserId);
 
+        TripStatus currentStatus = trip.getStatus();
+        if (settlementSummary.status() == SettlementStatus.SETTLED
+                && totalExpenseCount > 0
+                && currentStatus == TripStatus.ACTIVE) {
+            trip.markCompleted();
+            tripRepository.save(trip);
+            currentStatus = TripStatus.COMPLETED;
+        }
+
         return new TripSummaryResponse(
                 tripId,
                 trip.getName(),
@@ -146,7 +161,7 @@ public class TripSummaryService {
                 trip.getStartDate(),
                 trip.getEndDate(),
                 trip.getCurrencyCode(),
-                trip.getStatus(),
+                currentStatus,
                 memberResponses.size(),
                 totalExpenseAmount,
                 totalExpenseCount,

@@ -123,17 +123,21 @@
 
     grid.innerHTML = filtered.map(trip => {
       const isOwner = trip.isOwner;
-      const statusClass = trip.status === 'ACTIVE' ? 'status-active' : (trip.status === 'COMPLETED' ? 'status-completed' : 'status-cancelled');
+      const isCompleted = trip.status === 'COMPLETED';
+      const statusClass = trip.status === 'ACTIVE' ? 'status-active' : (isCompleted ? 'status-completed' : 'status-cancelled');
       const datesText = (trip.startDate || trip.endDate)
         ? `${trip.startDate ? window.formatDate(trip.startDate) : ''} ${trip.endDate ? `– ${window.formatDate(trip.endDate)}` : ''}`
         : 'Dates not set';
 
       return `
-        <article class="trip-card" data-trip-id="${trip.id}">
+        <article class="trip-card ${isCompleted ? 'trip-settled' : ''}" data-trip-id="${trip.id}">
           <div class="trip-card-header">
             <h3 class="trip-card-title">${window.escapeHtml(trip.name)}</h3>
             <div class="trip-card-tags">
-              <span class="status-pill ${statusClass}">${trip.status}</span>
+              ${isCompleted
+                ? '<span class="status-pill status-completed"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> COMPLETED</span><span class="status-pill status-settled"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> ALL SETTLED</span>'
+                : `<span class="status-pill ${statusClass}">${trip.status}</span>`
+              }
               ${isOwner ? '<span class="status-pill role-pill">OWNER</span>' : '<span class="status-pill role-pill">MEMBER</span>'}
             </div>
           </div>
@@ -170,23 +174,109 @@
   /* Trip Workspace (Detail View)                         */
   /* ---------------------------------------------------- */
 
+  let activeTripLoadSequence = 0;
+
+  function showTripDetailLoadingState() {
+    const titleEl = document.querySelector('#tripDetailTitle');
+    const descEl = document.querySelector('#tripDetailDesc');
+    const statusBadge = document.querySelector('#tripStatusBadge');
+    const roleBadge = document.querySelector('#tripRoleBadge');
+    const destBadge = document.querySelector('#tripDestinationBadge');
+    const datesText = document.querySelector('#tripDatesText');
+    const memberCountText = document.querySelector('#tripMemberCountText');
+    const totalSpentKPI = document.querySelector('#tripTotalSpentKPI');
+    const totalSettledKPI = document.querySelector('#tripTotalSettledKPI');
+    const settledBadge = document.querySelector('#tripSettledBadge');
+    const settledBanner = document.querySelector('#tripSettledBanner');
+    const toggleStatusBtn = document.querySelector('#toggleTripStatusBtn');
+    const openAddExpenseBtn = document.querySelector('#openAddTripExpenseBtn');
+    const openRecordSettlementBtn = document.querySelector('#openRecordSettlementBtn');
+
+    if (titleEl) titleEl.textContent = 'Loading trip workspace...';
+    if (descEl) descEl.textContent = 'Fetching collaborative financial data...';
+    if (statusBadge) {
+      statusBadge.textContent = 'LOADING';
+      statusBadge.className = 'status-pill';
+    }
+    if (roleBadge) roleBadge.textContent = '...';
+    if (destBadge) destBadge.style.display = 'none';
+    if (datesText) datesText.textContent = 'Loading dates...';
+    if (memberCountText) memberCountText.textContent = '...';
+    if (totalSpentKPI) totalSpentKPI.textContent = '৳—';
+    if (totalSettledKPI) totalSettledKPI.textContent = '৳—';
+    if (settledBadge) settledBadge.style.display = 'none';
+    if (settledBanner) settledBanner.style.display = 'none';
+    if (toggleStatusBtn) toggleStatusBtn.style.display = 'none';
+    if (openAddExpenseBtn) openAddExpenseBtn.disabled = true;
+    if (openRecordSettlementBtn) openRecordSettlementBtn.disabled = true;
+
+    // Reset tab panels with loading placeholders so previous trip's charts/expenses NEVER show
+    const memberCardsGrid = document.querySelector('#memberSummaryCardsGrid');
+    if (memberCardsGrid) memberCardsGrid.innerHTML = '<div class="trip-loading-placeholder"><div class="mini-spinner"></div> Loading member summary...</div>';
+
+    const catReport = document.querySelector('#tripCategoryReport');
+    if (catReport) catReport.innerHTML = '<div class="trip-loading-placeholder"><div class="mini-spinner"></div> Loading category breakdown...</div>';
+
+    const memberSpending = document.querySelector('#tripMemberSpendingReport');
+    if (memberSpending) memberSpending.innerHTML = '<div class="trip-loading-placeholder"><div class="mini-spinner"></div> Loading spending shares...</div>';
+
+    const timelineChart = document.querySelector('#tripTimelineChart');
+    if (timelineChart) timelineChart.innerHTML = '<div class="trip-loading-placeholder"><div class="mini-spinner"></div> Loading spending activity...</div>';
+
+    const expenseTableBody = document.querySelector('#tripExpensesTableBody');
+    if (expenseTableBody) expenseTableBody.innerHTML = '<tr><td colspan="6" class="table-empty">Loading trip expenses...</td></tr>';
+
+    const balanceGrid = document.querySelector('#memberBalanceGrid');
+    if (balanceGrid) balanceGrid.innerHTML = '<div class="trip-loading-placeholder"><div class="mini-spinner"></div> Loading member balances...</div>';
+
+    const recContainer = document.querySelector('#settlementRecommendationsContainer');
+    if (recContainer) recContainer.innerHTML = '<div class="trip-loading-placeholder"><div class="mini-spinner"></div> Loading settlement recommendations...</div>';
+
+    const paymentsTableBody = document.querySelector('#settlementPaymentsTableBody');
+    if (paymentsTableBody) paymentsTableBody.innerHTML = '<tr><td colspan="5" class="table-empty">Loading recorded settlement payments...</td></tr>';
+  }
+
   async function openTrip(tripId) {
-    state.activeTripId = tripId;
+    const targetTripId = Number(tripId);
+    if (!targetTripId || isNaN(targetTripId)) return;
+
+    // Increment load sequence to cancel/invalidate any in-flight requests from previous trips
+    const currentLoadId = ++activeTripLoadSequence;
+    state.activeTripId = targetTripId;
+
+    // Immediately clear previous trip state to guarantee zero data bleed
+    state.activeTrip = null;
+    state.activeSummary = null;
+    state.activeMembers = [];
+    state.activeCategories = [];
+    state.activeExpenses = [];
+    state.activeSettlements = null;
 
     const tripsListView = document.querySelector('#tripsListView');
     const tripDetailView = document.querySelector('#tripDetailView');
     if (tripsListView) tripsListView.style.display = 'none';
     if (tripDetailView) tripDetailView.style.display = 'block';
 
+    // Show clean loading state in detail view immediately
+    showTripDetailLoadingState();
+
     // Switch to Summary Tab by default
     switchTripTab('summary');
 
-    await refreshActiveTrip();
+    await refreshActiveTrip(targetTripId, currentLoadId);
   }
 
   function backToTripsList() {
+    // Invalidate any in-flight requests
+    ++activeTripLoadSequence;
+
     state.activeTripId = null;
     state.activeTrip = null;
+    state.activeSummary = null;
+    state.activeMembers = [];
+    state.activeCategories = [];
+    state.activeExpenses = [];
+    state.activeSettlements = null;
 
     const tripsListView = document.querySelector('#tripsListView');
     const tripDetailView = document.querySelector('#tripDetailView');
@@ -196,18 +286,26 @@
     loadTrips();
   }
 
-  async function refreshActiveTrip() {
-    if (!state.activeTripId) return;
+  async function refreshActiveTrip(targetTripId = null, expectedLoadId = null) {
+    const tripId = Number(targetTripId || state.activeTripId);
+    if (!tripId || isNaN(tripId)) return;
+
+    const currentLoadId = expectedLoadId || ++activeTripLoadSequence;
 
     try {
       const [tripRes, summaryRes, membersRes, categoriesRes, expensesRes, settlementsRes] = await Promise.all([
-        window.apiFetch(`/api/trips/${state.activeTripId}`),
-        window.apiFetch(`/api/trips/${state.activeTripId}/summary`),
-        window.apiFetch(`/api/trips/${state.activeTripId}/members`),
-        window.apiFetch(`/api/trips/${state.activeTripId}/categories`),
-        window.apiFetch(`/api/trips/${state.activeTripId}/expenses`),
-        window.apiFetch(`/api/trips/${state.activeTripId}/settlements`)
+        window.apiFetch(`/api/trips/${tripId}`),
+        window.apiFetch(`/api/trips/${tripId}/summary`),
+        window.apiFetch(`/api/trips/${tripId}/members`),
+        window.apiFetch(`/api/trips/${tripId}/categories`),
+        window.apiFetch(`/api/trips/${tripId}/expenses`),
+        window.apiFetch(`/api/trips/${tripId}/settlements`)
       ]);
+
+      // Guard: Discard stale response if another trip was opened while requests were in flight
+      if (currentLoadId !== activeTripLoadSequence || state.activeTripId !== tripId) {
+        return;
+      }
 
       if (!tripRes.ok) throw new Error('Could not load trip details.');
 
@@ -218,13 +316,28 @@
       state.activeExpenses = expensesRes.ok ? await expensesRes.json() : [];
       state.activeSettlements = settlementsRes.ok ? await settlementsRes.json() : null;
 
+      // Guard again after JSON parsing
+      if (currentLoadId !== activeTripLoadSequence || state.activeTripId !== tripId) {
+        return;
+      }
+
+      // If this trip is completed / settled, synchronize its status in state.trips list
+      if (state.activeTrip && state.trips && state.trips.length) {
+        const found = state.trips.find(t => t.id === tripId);
+        if (found) {
+          found.status = state.activeTrip.status;
+        }
+      }
+
       renderActiveTripHeader();
       renderTripSummaryTab();
       renderTripExpensesTab();
       renderTripSettlementsTab();
     } catch (err) {
-      console.error('Failed to refresh trip:', err);
-      window.showToast('Error', err.message, 'error');
+      if (currentLoadId === activeTripLoadSequence && state.activeTripId === tripId) {
+        console.error('Failed to refresh trip:', err);
+        window.showToast('Error', err.message, 'error');
+      }
     }
   }
 
@@ -235,6 +348,8 @@
     const titleEl = document.querySelector('#tripDetailTitle');
     const descEl = document.querySelector('#tripDetailDesc');
     const statusBadge = document.querySelector('#tripStatusBadge');
+    const settledBadge = document.querySelector('#tripSettledBadge');
+    const settledBanner = document.querySelector('#tripSettledBanner');
     const roleBadge = document.querySelector('#tripRoleBadge');
     const destBadge = document.querySelector('#tripDestinationBadge');
     const destText = document.querySelector('#tripDestinationText');
@@ -251,9 +366,31 @@
     if (titleEl) titleEl.textContent = trip.name;
     if (descEl) descEl.textContent = trip.description || 'No description provided.';
 
+    // Check if all member balances are settled
+    const isSettled = (state.activeSettlements && (state.activeSettlements.status === 'SETTLED' || state.activeSettlements.overallStatus === 'SETTLED') && state.activeExpenses && state.activeExpenses.length > 0)
+      || (state.activeSummary && state.activeSummary.settlementSummary && (state.activeSummary.settlementSummary.status === 'SETTLED' || state.activeSummary.settlementSummary.overallStatus === 'SETTLED') && Number(state.activeSummary.totalExpenseCount || 0) > 0);
+
+    const isCompleted = trip.status === 'COMPLETED' || isSettled;
+
     if (statusBadge) {
-      statusBadge.textContent = trip.status;
-      statusBadge.className = `status-pill ${trip.status === 'ACTIVE' ? 'status-active' : (trip.status === 'COMPLETED' ? 'status-completed' : 'status-cancelled')}`;
+      if (isCompleted) {
+        statusBadge.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> COMPLETED`;
+        statusBadge.className = 'status-pill status-completed';
+      } else if (trip.status === 'CANCELLED') {
+        statusBadge.textContent = 'CANCELLED';
+        statusBadge.className = 'status-pill status-cancelled';
+      } else {
+        statusBadge.textContent = 'ACTIVE';
+        statusBadge.className = 'status-pill status-active';
+      }
+    }
+
+    // Settled badge & banner visibility
+    if (settledBadge) {
+      settledBadge.style.display = isSettled ? 'inline-flex' : 'none';
+    }
+    if (settledBanner) {
+      settledBanner.style.display = isSettled ? 'flex' : 'none';
     }
 
     if (roleBadge) {
@@ -293,21 +430,20 @@
     if (toggleStatusBtn && toggleStatusText) {
       if (trip.isOwner) {
         toggleStatusBtn.style.display = 'inline-flex';
-        toggleStatusText.textContent = (trip.status === 'COMPLETED') ? 'Reopen Trip' : 'Complete Trip';
+        toggleStatusText.textContent = isCompleted ? 'Reopen Trip' : 'Complete Trip';
       } else {
         toggleStatusBtn.style.display = 'none';
       }
     }
 
-    // Read-only safeguards if trip is completed
-    const isCompleted = trip.status === 'COMPLETED';
+    // Read-only safeguards if trip is completed / settled
     if (openAddExpenseBtn) {
       openAddExpenseBtn.disabled = isCompleted;
-      openAddExpenseBtn.title = isCompleted ? 'Trip is completed (Read-only)' : 'Add new expense';
+      openAddExpenseBtn.title = isCompleted ? 'Trip is completed / all balances settled (Reopen to add more expenses)' : 'Add new expense';
     }
     if (openRecordSettlementBtn) {
       openRecordSettlementBtn.disabled = isCompleted;
-      openRecordSettlementBtn.title = isCompleted ? 'Trip is completed (Read-only)' : 'Record payment';
+      openRecordSettlementBtn.title = isCompleted ? 'All member accounts are settled' : 'Record payment';
     }
   }
 

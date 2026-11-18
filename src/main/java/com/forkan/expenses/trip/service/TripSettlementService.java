@@ -12,11 +12,13 @@ import com.forkan.expenses.trip.entity.TripMember;
 import com.forkan.expenses.trip.entity.TripSettlementPayment;
 import com.forkan.expenses.trip.enums.SettlementStatus;
 import com.forkan.expenses.trip.enums.TripMemberStatus;
+import com.forkan.expenses.trip.enums.TripStatus;
 import com.forkan.expenses.trip.exception.TripMemberNotFoundException;
 import com.forkan.expenses.trip.exception.TripValidationException;
 import com.forkan.expenses.trip.repository.TripExpenseRepository;
 import com.forkan.expenses.trip.repository.TripExpenseSplitRepository;
 import com.forkan.expenses.trip.repository.TripMemberRepository;
+import com.forkan.expenses.trip.repository.TripRepository;
 import com.forkan.expenses.trip.repository.TripSettlementPaymentRepository;
 import com.forkan.expenses.user.User;
 import com.forkan.expenses.user.UserRepository;
@@ -41,6 +43,7 @@ public class TripSettlementService {
     private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
 
     private final TripSecurityService securityService;
+    private final TripRepository tripRepository;
     private final TripMemberRepository memberRepository;
     private final TripExpenseRepository expenseRepository;
     private final TripExpenseSplitRepository splitRepository;
@@ -48,12 +51,14 @@ public class TripSettlementService {
     private final UserRepository userRepository;
 
     public TripSettlementService(TripSecurityService securityService,
+                                 TripRepository tripRepository,
                                  TripMemberRepository memberRepository,
                                  TripExpenseRepository expenseRepository,
                                  TripExpenseSplitRepository splitRepository,
                                  TripSettlementPaymentRepository paymentRepository,
                                  UserRepository userRepository) {
         this.securityService = securityService;
+        this.tripRepository = tripRepository;
         this.memberRepository = memberRepository;
         this.expenseRepository = expenseRepository;
         this.splitRepository = splitRepository;
@@ -212,6 +217,13 @@ public class TripSettlementService {
         );
 
         TripSettlementPayment saved = paymentRepository.save(payment);
+
+        // Auto-complete trip if all member balances are settled
+        TripSettlementSummaryResponse summaryAfterPayment = getSettlementSummary(tripId, currentUserId);
+        if (summaryAfterPayment.status() == SettlementStatus.SETTLED && trip.getStatus() == TripStatus.ACTIVE) {
+            trip.markCompleted();
+            tripRepository.save(trip);
+        }
 
         User payerUser = payer.getUserId() != null ? userRepository.findById(payer.getUserId()).orElse(null) : null;
         User receiverUser = receiver.getUserId() != null ? userRepository.findById(receiver.getUserId()).orElse(null) : null;

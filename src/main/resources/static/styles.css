@@ -2703,6 +2703,9 @@ dialog::backdrop {
   border-radius: var(--radius-pill);
   text-transform: uppercase;
   letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .status-pill.status-active {
@@ -2712,9 +2715,82 @@ dialog::backdrop {
 }
 
 .status-pill.status-completed {
-  background: #f1f5f9;
-  color: #475569;
-  border: 1px solid #cbd5e1;
+  background: #ecfdf5;
+  color: #047857;
+  border: 1.5px solid #10b981;
+  font-weight: 800;
+  box-shadow: 0 1px 3px rgba(16, 185, 129, 0.2);
+}
+
+.status-pill.status-settled {
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  color: #065f46;
+  border: 1.5px solid #059669;
+  font-weight: 800;
+  box-shadow: 0 1px 3px rgba(5, 150, 105, 0.25);
+}
+
+.trip-card.trip-settled {
+  border-color: #10b981;
+  background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.1);
+}
+
+.trip-card.trip-settled:hover {
+  border-color: #059669;
+  box-shadow: 0 6px 18px rgba(16, 185, 129, 0.18);
+}
+
+.trip-settled-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  background: linear-gradient(90deg, #ecfdf5 0%, #f0fdf4 100%);
+  border: 1.5px solid #a7f3d0;
+  border-radius: var(--radius-control);
+  margin-bottom: 18px;
+  color: #065f46;
+  font-size: 0.86rem;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.1);
+  animation: fadeIn 0.25s ease-in-out;
+}
+
+.settled-banner-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #10b981;
+  color: #ffffff;
+  flex-shrink: 0;
+  box-shadow: 0 2px 4px rgba(16, 185, 129, 0.3);
+}
+
+.trip-loading-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 36px 20px;
+  color: var(--color-muted);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.mini-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--color-border);
+  border-top-color: var(--module-primary, #4f46e5);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 .status-pill.status-cancelled {
