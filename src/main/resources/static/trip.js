@@ -819,7 +819,7 @@
     }
 
     if (dateInput) {
-      dateInput.value = new Date().toISOString().slice(0, 10);
+      dateInput.value = (typeof formatLocalDate === 'function') ? formatLocalDate(new Date()) : new Date().toISOString().slice(0, 10);
     }
 
     state.selectedMemberIds.clear();
@@ -1711,7 +1711,7 @@
     }
 
     if (amountInput) amountInput.value = preAmount || '';
-    if (dateInput) dateInput.value = new Date().toISOString().slice(0, 10);
+    if (dateInput) dateInput.value = (typeof formatLocalDate === 'function') ? formatLocalDate(new Date()) : new Date().toISOString().slice(0, 10);
     if (noteInput) noteInput.value = '';
 
     showModalSafe(dialog);

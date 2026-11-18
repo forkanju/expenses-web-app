@@ -1,151 +1,201 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-module="expenses">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Expense Tracker | Dashboard & Reports</title>
+  <title>Finance Hub | Your personal and shared finance workspace</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=15">
+  <link rel="stylesheet" href="/styles.css?v=26">
 </head>
 <body>
   <!-- Floating Toast Notifications Container -->
   <div id="toastContainer" class="toast-container" aria-live="assertive"></div>
 
   <main class="app-shell">
-    <!-- Header -->
+    <!-- Redesigned Finance Hub Header -->
     <header class="app-header">
-      <div class="header-content">
-        <div class="brand-badge">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-          <span>PERSONAL FINANCE</span>
-        </div>
-        <h1>Expense Tracker</h1>
-        <p class="subtitle">Keep your everyday spending clear, organized, and under control.</p>
-      </div>
-      <div class="header-right">
-        <div class="today-badge">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          <span id="today"></span>
-        </div>
-        <a href="/login" id="loginLinkBtn" class="header-login-btn" style="display: none;">
-          <svg width="15" height="15" viewBox="0 0 24 24">
-            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-          </svg>
-          <span>Sign In</span>
-        </a>
-        <!-- Compact Profile Trigger & Modern Dropdown Card -->
-        <div class="profile-dropdown-wrapper" id="profileDropdownWrapper" style="display: none;">
-          <button type="button" id="userProfile" class="profile-trigger-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="profileCard" title="View account profile">
-            <div class="trigger-avatar-wrapper">
-              <img id="userAvatar" class="trigger-avatar" alt="Avatar" src="" />
-              <span class="trigger-online-dot"></span>
+      <!-- Top Row: Finance Hub Brand, Module Switcher, Date & User Profile -->
+      <div class="header-top-row">
+        <div class="brand-and-switcher">
+          <div class="finance-hub-brand">
+            <div class="brand-logo-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="4" width="20" height="16" rx="3"/>
+                <path d="M12 8v8"/>
+                <path d="m8.5 12 7 0"/>
+                <circle cx="12" cy="12" r="2.5" fill="currentColor"/>
+              </svg>
             </div>
-            <span id="userName" class="trigger-user-name">User</span>
-            <svg class="trigger-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="6 9 12 15 18 9"/>
+            <div class="brand-text-wrap">
+              <span class="brand-name">Finance Hub</span>
+              <span class="brand-tagline">Personal & Shared Finances</span>
+            </div>
+          </div>
+
+          <!-- Module Switcher -->
+          <nav class="module-switcher" role="tablist" aria-label="Select Finance Hub Module">
+            <button type="button" class="module-switch-btn active" id="moduleSwitchExpenses" role="tab" aria-selected="true" data-module="expenses" title="Switch to Expense Tracker">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/>
+                <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
+              </svg>
+              <span>Expense Tracker</span>
+            </button>
+            <button type="button" class="module-switch-btn" id="moduleSwitchTrips" role="tab" aria-selected="false" data-module="trips" title="Switch to Trip Manager">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+              </svg>
+              <span>Trip Manager</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="header-right">
+          <div class="today-badge">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span id="today"></span>
+          </div>
+          <a href="/login" id="loginLinkBtn" class="header-login-btn" style="display: none;">
+            <svg width="15" height="15" viewBox="0 0 24 24">
+              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
             </svg>
-          </button>
+            <span>Sign In</span>
+          </a>
+          <!-- Compact Profile Trigger & Modern Dropdown Card -->
+          <div class="profile-dropdown-wrapper" id="profileDropdownWrapper" style="display: none;">
+            <button type="button" id="userProfile" class="profile-trigger-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="profileCard" title="View account profile">
+              <div class="trigger-avatar-wrapper">
+                <img id="userAvatar" class="trigger-avatar" alt="Avatar" src="" />
+                <span class="trigger-online-dot"></span>
+              </div>
+              <span id="userName" class="trigger-user-name">User</span>
+              <svg class="trigger-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </button>
 
-          <!-- Expanded Modern Profile Card / Popover -->
-          <div id="profileCard" class="profile-dropdown-card" role="dialog" aria-modal="false" aria-labelledby="cardUserName" aria-hidden="true">
-            <!-- Header: Avatar, Full Name, Email, Google Badge -->
-            <div class="card-header">
-              <div class="card-avatar-wrapper">
-                <img id="cardUserAvatar" class="card-avatar" alt="Profile" src="" />
-                <span class="card-online-dot" title="Active"></span>
+            <!-- Expanded Modern Profile Card / Popover -->
+            <div id="profileCard" class="profile-dropdown-card" role="dialog" aria-modal="false" aria-labelledby="cardUserName" aria-hidden="true">
+              <!-- Header: Avatar, Full Name, Email, Google Badge -->
+              <div class="card-header">
+                <div class="card-avatar-wrapper">
+                  <img id="cardUserAvatar" class="card-avatar" alt="Profile" src="" />
+                  <span class="card-online-dot" title="Active"></span>
+                </div>
+                <h3 id="cardUserName" class="card-user-name">User</h3>
+                <p id="cardUserEmail" class="card-user-email">user@example.com</p>
+                <div class="card-provider-badge">
+                  <svg width="12" height="12" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                  </svg>
+                  <span>Google Account</span>
+                </div>
               </div>
-              <h3 id="cardUserName" class="card-user-name">User</h3>
-              <p id="cardUserEmail" class="card-user-email">user@example.com</p>
-              <div class="card-provider-badge">
-                <svg width="12" height="12" viewBox="0 0 24 24">
-                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-                </svg>
-                <span>Google Account</span>
-              </div>
-            </div>
 
-            <!-- Profile Details Section -->
-            <div class="card-details-section">
-              <div class="card-detail-item">
-                <span class="detail-label">Status</span>
-                <span class="detail-value status-active">
-                  <span class="status-dot"></span> Active
-                </span>
+              <!-- Profile Details Section -->
+              <div class="card-details-section">
+                <div class="card-detail-item">
+                  <span class="detail-label">Status</span>
+                  <span class="detail-value status-active">
+                    <span class="status-dot"></span> Active
+                  </span>
+                </div>
+                <div class="card-detail-item">
+                  <span class="detail-label">Email Verified</span>
+                  <span id="cardEmailVerified" class="detail-value verified-badge">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    Verified
+                  </span>
+                </div>
+                <div class="card-detail-item">
+                  <span class="detail-label">User ID</span>
+                  <span id="cardUserId" class="detail-value code-font">#1</span>
+                </div>
               </div>
-              <div class="card-detail-item">
-                <span class="detail-label">Email Verified</span>
-                <span id="cardEmailVerified" class="detail-value verified-badge">
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                  Verified
-                </span>
-              </div>
-              <div class="card-detail-item">
-                <span class="detail-label">User ID</span>
-                <span id="cardUserId" class="detail-value code-font">#1</span>
-              </div>
-            </div>
 
-            <!-- Quick Spending Stats -->
-            <div class="card-stats-row">
-              <div class="card-stat-box">
-                <span class="stat-label">Total Expenses</span>
-                <span id="cardTotalAmount" class="stat-number">৳0.00</span>
+              <!-- Quick Spending Stats -->
+              <div class="card-stats-row">
+                <div class="card-stat-box">
+                  <span class="stat-label">Total Expenses</span>
+                  <span id="cardTotalAmount" class="stat-number">৳0.00</span>
+                </div>
+                <div class="card-stat-box">
+                  <span class="stat-label">Transactions</span>
+                  <span id="cardTotalItems" class="stat-number">0</span>
+                </div>
               </div>
-              <div class="card-stat-box">
-                <span class="stat-label">Transactions</span>
-                <span id="cardTotalItems" class="stat-number">0</span>
-              </div>
-            </div>
 
-            <!-- Footer: Logout Action -->
-            <div class="card-footer">
-              <a href="/api/auth/logout" id="cardLogoutBtn" class="card-logout-btn" title="Sign out of your account">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                  <polyline points="16 17 21 12 16 7"/>
-                  <line x1="21" y1="12" x2="9" y2="12"/>
-                </svg>
-                <span>Logout</span>
-              </a>
+              <!-- Footer: Logout Action -->
+              <div class="card-footer">
+                <a href="/api/auth/logout" id="cardLogoutBtn" class="card-logout-btn" title="Sign out of your account">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                    <polyline points="16 17 21 12 16 7"/>
+                    <line x1="21" y1="12" x2="9" y2="12"/>
+                  </svg>
+                  <span>Logout</span>
+                </a>
+              </div>
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- Main Header: Dynamic Module Title, Subtitle & Badge -->
+      <div class="header-content">
+        <div class="brand-badge" id="moduleBrandBadge">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <span id="moduleBrandBadgeText">FINANCE HUB</span>
+        </div>
+        <h1 id="moduleHeaderTitle">Expense Tracker</h1>
+        <p class="subtitle" id="moduleHeaderSubtitle">Keep your everyday spending clear, organized, and under control.</p>
       </div>
     </header>
 
     <!-- Navigation / View Tabs & Quick Date Presets -->
     <div class="toolbar-row">
-      <nav class="view-switcher" role="tablist" aria-label="Dashboard Views">
-        <button type="button" class="view-btn active" id="viewDashboardBtn" role="tab" aria-selected="true" aria-controls="dashboardSection">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-          <span>Dashboard & Reports</span>
-        </button>
-        <button type="button" class="view-btn" id="viewExpensesBtn" role="tab" aria-selected="false" aria-controls="expensesSection">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-          <span>Manage Expenses</span>
-        </button>
-        <button type="button" class="view-btn" id="viewTripsBtn" role="tab" aria-selected="false" aria-controls="tripsSection">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
-          </svg>
-          <span>Trip Manager</span>
-        </button>
-      </nav>
+      <!-- Expenses Module Nav Group -->
+      <div class="module-nav-group active" id="expensesNavGroup">
+        <nav class="view-switcher" role="tablist" aria-label="Expense Views">
+          <button type="button" class="view-btn active" id="viewDashboardBtn" role="tab" aria-selected="true" aria-controls="dashboardSection">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span>Dashboard & Reports</span>
+          </button>
+          <button type="button" class="view-btn" id="viewExpensesBtn" role="tab" aria-selected="false" aria-controls="expensesSection">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span>Manage Expenses</span>
+          </button>
+        </nav>
 
-      <div class="quick-presets" id="quickDatePresets" aria-label="Quick Date Range Filters">
-        <button type="button" class="preset-btn active" data-range="all">All Time</button>
-        <button type="button" class="preset-btn" data-range="this-month">This Month</button>
-        <button type="button" class="preset-btn" data-range="last-30">Last 30 Days</button>
-        <button type="button" class="preset-btn" data-range="this-year">This Year</button>
+        <div class="quick-presets" id="quickDatePresets" aria-label="Quick Date Range Filters">
+          <button type="button" class="preset-btn active" data-range="all">All Time</button>
+          <button type="button" class="preset-btn" data-range="this-week" title="Sunday through Today">This Week</button>
+          <button type="button" class="preset-btn" data-range="this-month" title="1st of month through Today">This Month</button>
+          <button type="button" class="preset-btn" data-range="last-30" title="Last 30 calendar days through Today">Last 30 Days</button>
+          <button type="button" class="preset-btn" data-range="this-year" title="1st of year through Today">This Year</button>
+        </div>
+      </div>
+
+      <!-- Trips Module Nav Group (Visible when Trips module active) -->
+      <div class="module-nav-group" id="tripsNavGroup" style="display: none;">
+        <nav class="view-switcher" role="tablist" aria-label="Trip Views">
+          <button type="button" class="view-btn active" id="viewTripsBtn" role="tab" aria-selected="true" aria-controls="tripsSection">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+            </svg>
+            <span>My Trips</span>
+          </button>
+        </nav>
       </div>
     </div>
 
@@ -277,7 +327,7 @@
               <input type="hidden" id="expenseTitle" name="title">
 
               <div class="form-group">
-                <label for="expenseCategory">Category</label>
+                <label for="expenseCategory">Category *</label>
                 <div class="category-select-row">
                   <select id="expenseCategory" name="category" required>
                     <option value="">Select category</option>
@@ -290,7 +340,7 @@
 
               <div class="two-columns">
                 <div class="form-group">
-                  <label for="expenseAmount">Amount (BDT)</label>
+                  <label for="expenseAmount">Amount (BDT) *</label>
                   <div class="input-with-prefix">
                     <span class="currency-prefix">৳</span>
                     <input id="expenseAmount" name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required>
@@ -298,14 +348,14 @@
                 </div>
 
                 <div class="form-group">
-                  <label for="expenseDate">Date</label>
+                  <label for="expenseDate">Date *</label>
                   <input id="expenseDate" name="expenseDate" type="date" required>
                 </div>
               </div>
 
               <div class="form-group">
-                <label for="expenseNote">Note <span>(optional)</span></label>
-                <textarea id="expenseNote" name="note" placeholder="Any extra details or remarks?" maxlength="500" rows="2"></textarea>
+                <label for="expenseNote">Note <span class="label-optional">(optional)</span></label>
+                <textarea id="expenseNote" name="note" placeholder="Add a note (optional)" maxlength="500" rows="3"></textarea>
               </div>
 
               <button type="submit" class="submit-button">
@@ -376,6 +426,7 @@
             </div>
 
             <div id="expenseList" class="expense-list" aria-live="polite"></div>
+            <div id="expensePagination" class="pagination-wrapper"></div>
           </section>
         </main>
       </div>
@@ -391,8 +442,8 @@
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
               <span>COLLABORATIVE TRAVEL</span>
             </div>
-            <h2>Trip Manager</h2>
-            <p class="subtitle">Organize group trips, share expenses selectively, track budgets, and settle payments effortlessly.</p>
+            <h2>My Group Trips</h2>
+            <p class="subtitle">Trips you have created or joined as an active participant.</p>
           </div>
           <button type="button" class="submit-button create-trip-btn" id="openCreateTripDialogBtn">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -698,8 +749,8 @@
       </div>
       <form id="categoryForm" class="category-form">
         <div class="form-group">
-          <label for="categoryName">Category Name</label>
-          <input id="categoryName" name="name" placeholder="e.g. Health & Fitness" required maxlength="50">
+          <label for="categoryName">Category Name *</label>
+          <input id="categoryName" name="name" placeholder="e.g. Groceries, Utilities" required maxlength="50">
         </div>
         <div class="dialog-actions">
           <button type="button" class="cancel-button" id="cancelCategoryDialog">Cancel</button>
@@ -727,7 +778,7 @@
         <input type="hidden" id="editExpenseTitle" name="title">
 
         <div class="form-group">
-          <label for="editExpenseCategory">Category</label>
+          <label for="editExpenseCategory">Category *</label>
           <select id="editExpenseCategory" name="category" required>
             <option value="">Select category</option>
           </select>
@@ -735,22 +786,22 @@
 
         <div class="two-columns">
           <div class="form-group">
-            <label for="editExpenseAmount">Amount (BDT)</label>
+            <label for="editExpenseAmount">Amount (BDT) *</label>
             <div class="input-with-prefix">
               <span class="currency-prefix">৳</span>
-              <input id="editExpenseAmount" name="amount" type="number" min="0.01" step="0.01" required>
+              <input id="editExpenseAmount" name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required>
             </div>
           </div>
 
           <div class="form-group">
-            <label for="editExpenseDate">Date</label>
+            <label for="editExpenseDate">Date *</label>
             <input id="editExpenseDate" name="expenseDate" type="date" required>
           </div>
         </div>
 
         <div class="form-group">
-          <label for="editExpenseNote">Note <span>(optional)</span></label>
-          <textarea id="editExpenseNote" name="note" maxlength="500" rows="2"></textarea>
+          <label for="editExpenseNote">Note <span class="label-optional">(optional)</span></label>
+          <textarea id="editExpenseNote" name="note" placeholder="Add a note (optional)" maxlength="500" rows="3"></textarea>
         </div>
 
         <div class="dialog-actions">
@@ -781,19 +832,19 @@
       <form id="createTripForm">
         <div class="form-group">
           <label for="tripNameInput">Trip Name *</label>
-          <input id="tripNameInput" name="name" placeholder="e.g. Cox's Bazar Beach Getaway" required maxlength="100">
+          <input id="tripNameInput" name="name" placeholder="e.g. Cox's Bazar Tour" required maxlength="100">
         </div>
         <div class="form-group">
-          <label for="tripDestinationInput">Destination <span>(optional)</span></label>
+          <label for="tripDestinationInput">Destination <span class="label-optional">(optional)</span></label>
           <input id="tripDestinationInput" name="destination" placeholder="e.g. Cox's Bazar, Bangladesh" maxlength="150">
         </div>
         <div class="two-columns">
           <div class="form-group">
-            <label for="tripStartDateInput">Start Date <span>(optional)</span></label>
+            <label for="tripStartDateInput">Start Date <span class="label-optional">(optional)</span></label>
             <input id="tripStartDateInput" name="startDate" type="date">
           </div>
           <div class="form-group">
-            <label for="tripEndDateInput">End Date <span>(optional)</span></label>
+            <label for="tripEndDateInput">End Date <span class="label-optional">(optional)</span></label>
             <input id="tripEndDateInput" name="endDate" type="date">
           </div>
         </div>
@@ -803,8 +854,8 @@
             <input id="tripCurrencyInput" name="currencyCode" value="BDT" maxlength="10" placeholder="BDT">
           </div>
           <div class="form-group">
-            <label for="tripDescriptionInput">Description <span>(optional)</span></label>
-            <input id="tripDescriptionInput" name="description" placeholder="Short description or purpose" maxlength="500">
+            <label for="tripDescriptionInput">Description <span class="label-optional">(optional)</span></label>
+            <input id="tripDescriptionInput" name="description" placeholder="Short description or trip notes" maxlength="500">
           </div>
         </div>
         <div class="dialog-actions">
@@ -832,30 +883,30 @@
         <input type="hidden" id="editTripId" name="id">
         <div class="form-group">
           <label for="editTripNameInput">Trip Name *</label>
-          <input id="editTripNameInput" name="name" required maxlength="100">
+          <input id="editTripNameInput" name="name" placeholder="e.g. Cox's Bazar Tour" required maxlength="100">
         </div>
         <div class="form-group">
-          <label for="editTripDestinationInput">Destination <span>(optional)</span></label>
-          <input id="editTripDestinationInput" name="destination" maxlength="150">
+          <label for="editTripDestinationInput">Destination <span class="label-optional">(optional)</span></label>
+          <input id="editTripDestinationInput" name="destination" placeholder="e.g. Cox's Bazar, Bangladesh" maxlength="150">
         </div>
         <div class="two-columns">
           <div class="form-group">
-            <label for="editTripStartDateInput">Start Date <span>(optional)</span></label>
+            <label for="editTripStartDateInput">Start Date <span class="label-optional">(optional)</span></label>
             <input id="editTripStartDateInput" name="startDate" type="date">
           </div>
           <div class="form-group">
-            <label for="editTripEndDateInput">End Date <span>(optional)</span></label>
+            <label for="editTripEndDateInput">End Date <span class="label-optional">(optional)</span></label>
             <input id="editTripEndDateInput" name="endDate" type="date">
           </div>
         </div>
         <div class="two-columns">
           <div class="form-group">
             <label for="editTripCurrencyInput">Currency</label>
-            <input id="editTripCurrencyInput" name="currencyCode" maxlength="10">
+            <input id="editTripCurrencyInput" name="currencyCode" maxlength="10" placeholder="BDT">
           </div>
           <div class="form-group">
-            <label for="editTripDescriptionInput">Description <span>(optional)</span></label>
-            <input id="editTripDescriptionInput" name="description" maxlength="500">
+            <label for="editTripDescriptionInput">Description <span class="label-optional">(optional)</span></label>
+            <input id="editTripDescriptionInput" name="description" placeholder="Short description or trip notes" maxlength="500">
           </div>
         </div>
         <div class="dialog-actions">
@@ -905,7 +956,7 @@
 
         <div class="two-columns">
           <div class="form-group">
-            <label for="tripExpenseTitle">Title / Purpose <span>(optional)</span></label>
+            <label for="tripExpenseTitle">Title / Purpose <span class="label-optional">(optional)</span></label>
             <input id="tripExpenseTitle" name="title" placeholder="e.g. Seafood Dinner, Hotel Room 204" maxlength="150">
           </div>
           <div class="form-group">
@@ -960,8 +1011,8 @@
         </div>
 
         <div class="form-group">
-          <label for="tripExpenseNote">Note <span>(optional)</span></label>
-          <textarea id="tripExpenseNote" name="note" placeholder="Remarks or details about this expense" maxlength="500" rows="2"></textarea>
+          <label for="tripExpenseNote">Note <span class="label-optional">(optional)</span></label>
+          <textarea id="tripExpenseNote" name="note" placeholder="Add a note (optional)" maxlength="500" rows="3"></textarea>
         </div>
 
         <div class="dialog-actions">
@@ -1007,14 +1058,14 @@
           </div>
           <div class="two-columns">
             <div class="form-group">
-              <label for="directMemberBudget">Target Budget (BDT) <span>(optional)</span></label>
+              <label for="directMemberBudget">Target Budget (BDT) <span class="label-optional">(optional)</span></label>
               <div class="input-with-prefix">
                 <span class="currency-prefix">৳</span>
-                <input id="directMemberBudget" name="targetBudget" type="number" min="0.00" step="0.01" placeholder="e.g. 5000.00">
+                <input id="directMemberBudget" name="targetBudget" type="number" min="0.00" step="0.01" placeholder="0.00">
               </div>
             </div>
             <div class="form-group">
-              <label for="directMemberEmail">Google Email <span>(optional, links user)</span></label>
+              <label for="directMemberEmail">Google Email <span class="label-optional">(optional)</span></label>
               <input id="directMemberEmail" name="invitedEmail" type="email" placeholder="user@gmail.com">
             </div>
           </div>
@@ -1027,7 +1078,7 @@
       <div id="panelInviteLink" class="sub-tab-panel" style="display: none;">
         <form id="generateInviteForm">
           <div class="form-group">
-            <label for="inviteEmailInput">Invited Email <span>(optional)</span></label>
+            <label for="inviteEmailInput">Invited Email <span class="label-optional">(optional)</span></label>
             <input id="inviteEmailInput" name="invitedEmail" type="email" placeholder="friend@example.com">
           </div>
           <button type="submit" class="submit-button">Generate Secure Invitation Link</button>
@@ -1065,10 +1116,10 @@
       <form id="editMemberBudgetForm">
         <input type="hidden" id="editBudgetId" name="memberId">
         <div class="form-group">
-          <label for="editBudgetValue">Target Budget (BDT)</label>
+          <label for="editBudgetValue">Target Budget (BDT) <span class="label-optional">(optional)</span></label>
           <div class="input-with-prefix">
             <span class="currency-prefix">৳</span>
-            <input id="editBudgetValue" name="targetBudget" type="number" min="0.00" step="0.01" placeholder="Leave empty for No Target">
+            <input id="editBudgetValue" name="targetBudget" type="number" min="0.00" step="0.01" placeholder="0.00">
           </div>
           <p class="help-text">Target budget is an indicator only; it does not affect expense sharing or settlements.</p>
         </div>
@@ -1120,10 +1171,9 @@
         </div>
 
         <div class="form-group">
-          <label for="settlementNoteInput">Payment Method / Note <span>(optional)</span></label>
-          <input id="settlementNoteInput" name="note" placeholder="e.g. bKash, Nagad, Cash hand-to-hand" maxlength="500">
+          <label for="settlementNoteInput">Payment Method / Note <span class="label-optional">(optional)</span></label>
+          <input id="settlementNoteInput" name="note" placeholder="e.g. bKash, Cash, Bank Transfer" maxlength="500">
         </div>
-
         <div class="dialog-actions">
           <button type="button" class="cancel-button" id="cancelRecordSettlementDialog">Cancel</button>
           <button type="submit" class="submit-button">Record Payment</button>
@@ -1143,7 +1193,7 @@
       <form id="tripCategoryForm">
         <div class="form-group">
           <label for="tripCategoryNameInput">Category Name *</label>
-          <input id="tripCategoryNameInput" name="name" placeholder="e.g. Scuba Diving, Souvenirs" required maxlength="50">
+          <input id="tripCategoryNameInput" name="name" placeholder="e.g. Sightseeing, Souvenirs" required maxlength="50">
         </div>
         <div class="dialog-actions">
           <button type="button" class="cancel-button" id="cancelTripCategoryDialog">Cancel</button>
@@ -1179,7 +1229,7 @@
     </div>
   </dialog>
 
-  <script src="/app.js?v=17"></script>
-  <script src="/trip.js?v=1"></script>
+  <script src="/app.js?v=26"></script>
+  <script src="/trip.js?v=26"></script>
 </body>
 </html>

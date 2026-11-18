@@ -14,6 +14,9 @@ const totalAmount = document.querySelector('#totalAmount');
 const totalItems = document.querySelector('#totalItems');
 const topCategory = document.querySelector('#topCategory');
 const listSubtitle = document.querySelector('#listSubtitle');
+const expensePagination = document.querySelector('#expensePagination');
+const EXPENSES_PER_PAGE = 8;
+let currentExpensePage = 1;
 
 // Manage Expenses Total Elements
 const manageTotalAmount = document.querySelector('#manageTotalAmount');
@@ -81,10 +84,238 @@ const money = {
 };
 let expenseLoadId = 0;
 
+/* ---------------------------------------------------- */
+/* Centralized Date Range & Calendar Utilities          */
+/* ---------------------------------------------------- */
+const DateRangeUtils = {
+  // Format Date object to "YYYY-MM-DD" in local timezone
+  formatLocalDate(d = new Date()) {
+    const dateObj = (d instanceof Date) ? d : new Date(d);
+    const year = dateObj.getFullYear();
+    const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const day = String(dateObj.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  },
+
+  // Parse "YYYY-MM-DD" safely as local midnight date (prevents UTC drift)
+  parseLocalDate(str) {
+    if (!str || typeof str !== 'string') return null;
+    const parts = str.slice(0, 10).split('-');
+    if (parts.length !== 3) return null;
+    const year = parseInt(parts[0], 10);
+    const month = parseInt(parts[1], 10) - 1;
+    const day = parseInt(parts[2], 10);
+    if (isNaN(year) || isNaN(month) || isNaN(day)) return null;
+    return new Date(year, month, day);
+  },
+
+  // Format date to "1 Nov"
+  formatShortDayMonth(date) {
+    const d = (date instanceof Date) ? date : this.parseLocalDate(date);
+    if (!d) return '';
+    return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(d);
+  },
+
+  // Format date to "1 Nov 2026"
+  formatFullDate(date) {
+    const d = (date instanceof Date) ? date : this.parseLocalDate(date);
+    if (!d) return '';
+    return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
+  },
+
+  // This Week: Sunday of current calendar week through Today (never future dates; Sunday-only if today is Sunday)
+  getThisWeek(now = new Date()) {
+    const today = (now instanceof Date) ? now : new Date(now);
+    const dayOfWeek = today.getDay(); // 0 for Sunday
+    const sunday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - dayOfWeek);
+    return {
+      type: 'this-week',
+      from: this.formatLocalDate(sunday),
+      to: this.formatLocalDate(today),
+      label: 'This Week'
+    };
+  },
+
+  // This Month: 1st day of month through Today (never future dates)
+  getThisMonth(now = new Date()) {
+    const today = (now instanceof Date) ? now : new Date(now);
+    const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+    return {
+      type: 'this-month',
+      from: this.formatLocalDate(firstDay),
+      to: this.formatLocalDate(today),
+      label: 'This Month'
+    };
+  },
+
+  // Last 30 Days: Today minus 29 days through Today (exactly 30 calendar dates inclusive)
+  getLast30Days(now = new Date()) {
+    const today = (now instanceof Date) ? now : new Date(now);
+    const pastDay = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 29);
+    return {
+      type: 'last-30',
+      from: this.formatLocalDate(pastDay),
+      to: this.formatLocalDate(today),
+      label: 'Last 30 Days'
+    };
+  },
+
+  // This Year: Jan 1 of current year through Today (never future dates)
+  getThisYear(now = new Date()) {
+    const today = (now instanceof Date) ? now : new Date(now);
+    const firstDay = new Date(today.getFullYear(), 0, 1);
+    return {
+      type: 'this-year',
+      from: this.formatLocalDate(firstDay),
+      to: this.formatLocalDate(today),
+      label: 'This Year'
+    };
+  },
+
+  // All Time: Earliest expense date available through Today
+  getAllTime(expenses = [], now = new Date()) {
+    const today = (now instanceof Date) ? now : new Date(now);
+    const todayStr = this.formatLocalDate(today);
+    let earliest = todayStr;
+    for (const exp of expenses) {
+      if (exp.expenseDate && exp.expenseDate <= todayStr) {
+        if (!earliest || exp.expenseDate < earliest) {
+          earliest = exp.expenseDate;
+        }
+      }
+    }
+    return {
+      type: 'all',
+      from: earliest,
+      to: todayStr,
+      label: 'All Time'
+    };
+  },
+
+  // Calculate day difference inclusive
+  getDaysInclusive(fromStr, toStr) {
+    const dFrom = this.parseLocalDate(fromStr);
+    const dTo = this.parseLocalDate(toStr);
+    if (!dFrom || !dTo || dFrom > dTo) return 0;
+    return Math.round((dTo - dFrom) / (1000 * 60 * 60 * 24)) + 1;
+  }
+};
+window.DateRangeUtils = DateRangeUtils;
+window.formatLocalDate = DateRangeUtils.formatLocalDate;
+
+/* ---------------------------------------------------- */
+/* Financial Analytics, Aggregation & Sequence Builder  */
+/* ---------------------------------------------------- */
+const FinanceAnalytics = {
+  // Aggregate expenses by date, ensuring 2-decimal precision, transaction count & excluding future dates
+  aggregateByDate(expenses, maxDateStr = null) {
+    const dateMap = new Map();
+    for (const exp of expenses) {
+      if (!exp.expenseDate) continue;
+      // Filter out future-dated expenses from historical analysis
+      if (maxDateStr && exp.expenseDate > maxDateStr) continue;
+      const amt = Number(exp.amount) || 0;
+      const current = dateMap.get(exp.expenseDate) || { amount: 0, count: 0 };
+      const currentAmt = typeof current === 'object' ? current.amount : Number(current) || 0;
+      const currentCount = typeof current === 'object' ? current.count : (currentAmt > 0 ? 1 : 0);
+      dateMap.set(exp.expenseDate, {
+        amount: Math.round((currentAmt + amt) * 100) / 100,
+        count: currentCount + 1
+      });
+    }
+    return dateMap;
+  },
+
+  // Continuous daily sequence from startStr to endStr inclusive, zero-filled for missing days
+  generateDailySequence(startStr, endStr, dateMap) {
+    const sequence = [];
+    const dStart = DateRangeUtils.parseLocalDate(startStr);
+    const dEnd = DateRangeUtils.parseLocalDate(endStr);
+    if (!dStart || !dEnd || dStart > dEnd) return sequence;
+
+    const curr = new Date(dStart);
+    while (curr <= dEnd) {
+      const key = DateRangeUtils.formatLocalDate(curr);
+      const entry = dateMap.get(key);
+      const amount = (typeof entry === 'object' && entry !== null) ? (entry.amount || 0) : (Number(entry) || 0);
+      const count = (typeof entry === 'object' && entry !== null) ? (entry.count || 0) : (amount > 0 ? 1 : 0);
+      sequence.push({
+        key,
+        date: key,
+        label: DateRangeUtils.formatShortDayMonth(curr),
+        fullLabel: DateRangeUtils.formatFullDate(curr),
+        amount,
+        count
+      });
+      curr.setDate(curr.getDate() + 1);
+    }
+    return sequence;
+  },
+
+  // Continuous monthly sequence from startStr to endStr, zero-filled for missing months
+  generateMonthlySequence(startStr, endStr, expenses, maxDateStr = null) {
+    const sequence = [];
+    const dStart = DateRangeUtils.parseLocalDate(startStr);
+    const dEnd = DateRangeUtils.parseLocalDate(endStr);
+    if (!dStart || !dEnd || dStart > dEnd) return sequence;
+
+    // Group by "YYYY-MM"
+    const monthMap = new Map();
+    for (const exp of expenses) {
+      if (!exp.expenseDate) continue;
+      if (maxDateStr && exp.expenseDate > maxDateStr) continue;
+      const mKey = exp.expenseDate.slice(0, 7);
+      const amt = Number(exp.amount) || 0;
+      const current = monthMap.get(mKey) || { amount: 0, count: 0 };
+      monthMap.set(mKey, {
+        amount: Math.round((current.amount + amt) * 100) / 100,
+        count: current.count + 1
+      });
+    }
+
+    const curr = new Date(dStart.getFullYear(), dStart.getMonth(), 1);
+    const endMonth = new Date(dEnd.getFullYear(), dEnd.getMonth(), 1);
+
+    while (curr <= endMonth) {
+      const y = curr.getFullYear();
+      const m = String(curr.getMonth() + 1).padStart(2, '0');
+      const mKey = `${y}-${m}`;
+      const entry = monthMap.get(mKey);
+      const amount = entry ? entry.amount : 0;
+      const count = entry ? entry.count : 0;
+      const mName = curr.toLocaleString('en-US', { month: 'short' });
+      sequence.push({
+        key: mKey,
+        date: mKey,
+        label: mName,
+        fullLabel: `${curr.toLocaleString('en-US', { month: 'long', year: 'numeric' })}`,
+        amount,
+        count
+      });
+      curr.setMonth(curr.getMonth() + 1);
+    }
+    return sequence;
+  },
+
+  // Determine aggregation mode: 'daily' | 'monthly'
+  determineMode(rangeType, fromStr, toStr) {
+    if (rangeType === 'this-week' || rangeType === 'this-month' || rangeType === 'last-30') {
+      return 'daily';
+    }
+    if (rangeType === 'this-year') {
+      return 'monthly';
+    }
+    // All Time or Custom range
+    const days = DateRangeUtils.getDaysInclusive(fromStr, toStr);
+    return days <= 31 ? 'daily' : 'monthly';
+  }
+};
+window.FinanceAnalytics = FinanceAnalytics;
+
 // Set today's date in header & default form date
 document.querySelector('#today').textContent = new Intl.DateTimeFormat('en-GB', { dateStyle: 'full' }).format(new Date());
 if (expenseForm && expenseForm.expenseDate) {
-  expenseForm.expenseDate.value = new Date().toISOString().slice(0, 10);
+  expenseForm.expenseDate.value = DateRangeUtils.formatLocalDate(new Date());
 }
 
 // Color palettes for category breakdown bars
@@ -286,29 +517,45 @@ function renderDashboard(expenses, summary) {
   const total = Number(summary.totalAmount) || 0;
   const items = Number(summary.totalItems) || 0;
 
-  // Daily Average calculation:
-  // E.g. If today is Nov 16, calculate average from Nov 1 to Nov 16 (divide total by 16)
-  const now = new Date();
-  const currentDayOfMonth = now.getDate();
-  const monthName = now.toLocaleString('en-US', { month: 'short' });
-  let daysCount = Math.max(1, currentDayOfMonth);
-  let subText = `per day (1–${currentDayOfMonth} ${monthName}: ${daysCount} days)`;
+  // Daily Average calculation based on active filter range
+  const today = new Date();
+  const todayStr = DateRangeUtils.formatLocalDate(today);
 
-  if (fromFilter.value && toFilter.value) {
-    const dFrom = new Date(`${fromFilter.value}T00:00:00`);
-    const dTo = new Date(`${toFilter.value}T00:00:00`);
-    const diffDays = Math.round((dTo - dFrom) / (1000 * 60 * 60 * 24)) + 1;
-    if (diffDays > 0) {
-      daysCount = diffDays;
-      subText = `per day (over ${daysCount} days)`;
-    }
+  const activePresetBtn = document.querySelector('.preset-btn.active');
+  const activePresetType = activePresetBtn ? activePresetBtn.dataset.range : 'custom';
+
+  let daysCount = 1;
+  let subText = '';
+
+  if (activePresetType === 'this-week') {
+    const week = DateRangeUtils.getThisWeek(today);
+    daysCount = DateRangeUtils.getDaysInclusive(week.from, week.to);
+    subText = `per day (Sun–Today: ${daysCount} day${daysCount === 1 ? '' : 's'})`;
+  } else if (activePresetType === 'this-month') {
+    const month = DateRangeUtils.getThisMonth(today);
+    daysCount = DateRangeUtils.getDaysInclusive(month.from, month.to);
+    const monthName = today.toLocaleString('en-US', { month: 'short' });
+    subText = `per day (1–${today.getDate()} ${monthName}: ${daysCount} days)`;
+  } else if (activePresetType === 'last-30') {
+    daysCount = 30;
+    subText = `per day (over 30 calendar days)`;
+  } else if (activePresetType === 'this-year') {
+    const yearRange = DateRangeUtils.getThisYear(today);
+    daysCount = DateRangeUtils.getDaysInclusive(yearRange.from, yearRange.to);
+    subText = `per day (Jan 1–Today: ${daysCount} days)`;
+  } else if (activePresetType === 'all') {
+    const allInfo = DateRangeUtils.getAllTime(expenses, today);
+    daysCount = Math.max(1, DateRangeUtils.getDaysInclusive(allInfo.from, allInfo.to));
+    subText = `per day (across ${daysCount} days in record)`;
+  } else if (fromFilter.value && toFilter.value) {
+    daysCount = Math.max(1, DateRangeUtils.getDaysInclusive(fromFilter.value, toFilter.value));
+    subText = `per day (over ${daysCount} days)`;
   } else if (fromFilter.value) {
-    const dFrom = new Date(`${fromFilter.value}T00:00:00`);
-    const diffDays = Math.round((now - dFrom) / (1000 * 60 * 60 * 24)) + 1;
-    if (diffDays > 0) {
-      daysCount = diffDays;
-      subText = `per day (over ${daysCount} days)`;
-    }
+    daysCount = Math.max(1, DateRangeUtils.getDaysInclusive(fromFilter.value, todayStr));
+    subText = `per day (over ${daysCount} days)`;
+  } else {
+    daysCount = Math.max(1, today.getDate());
+    subText = `per day (${daysCount} days)`;
   }
 
   const avgPerDay = total > 0 && daysCount > 0 ? (total / daysCount) : 0;
@@ -411,45 +658,154 @@ function renderDashboard(expenses, summary) {
 }
 
 function renderTimelineChart(expenses) {
-  if (!expenses.length) {
-    spendingTimelineChart.innerHTML = '<p class="empty">No activity to chart for this period.</p>';
+  if (!expenses || !expenses.length) {
+    spendingTimelineChart.innerHTML = '<p class="empty">No spending activity to chart for this period.</p>';
     return;
   }
 
-  const dateMap = new Map();
-  expenses.forEach(e => {
-    const current = dateMap.get(e.expenseDate) || 0;
-    dateMap.set(e.expenseDate, current + Number(e.amount));
+  const today = new Date();
+  const todayStr = DateRangeUtils.formatLocalDate(today);
+
+  // Filter out future-dated expenses from historical charts
+  const historicalExpenses = expenses.filter(e => e.expenseDate && e.expenseDate <= todayStr);
+  if (!historicalExpenses.length) {
+    spendingTimelineChart.innerHTML = '<p class="empty">No historical spending activity to chart for this period.</p>';
+    return;
+  }
+
+  const activePresetBtn = document.querySelector('.preset-btn.active');
+  const activePresetType = activePresetBtn ? activePresetBtn.dataset.range : 'custom';
+
+  let rangeStartStr = fromFilter ? fromFilter.value : '';
+  let rangeEndStr = (toFilter && toFilter.value) ? toFilter.value : todayStr;
+
+  if (activePresetType === 'this-week') {
+    const w = DateRangeUtils.getThisWeek(today);
+    rangeStartStr = w.from;
+    rangeEndStr = w.to;
+  } else if (activePresetType === 'this-month') {
+    const m = DateRangeUtils.getThisMonth(today);
+    rangeStartStr = m.from;
+    rangeEndStr = m.to;
+  } else if (activePresetType === 'last-30') {
+    const l = DateRangeUtils.getLast30Days(today);
+    rangeStartStr = l.from;
+    rangeEndStr = l.to;
+  } else if (activePresetType === 'this-year') {
+    const y = DateRangeUtils.getThisYear(today);
+    rangeStartStr = y.from;
+    rangeEndStr = y.to;
+  } else if (activePresetType === 'all' || (!rangeStartStr && !rangeEndStr)) {
+    const a = DateRangeUtils.getAllTime(historicalExpenses, today);
+    rangeStartStr = a.from;
+    rangeEndStr = a.to;
+  } else if (rangeStartStr && !toFilter.value) {
+    rangeEndStr = todayStr;
+  }
+
+  // Safety check on start/end order
+  if (rangeStartStr > rangeEndStr) {
+    rangeStartStr = rangeEndStr;
+  }
+
+  const mode = FinanceAnalytics.determineMode(activePresetType, rangeStartStr, rangeEndStr);
+  const dateMap = FinanceAnalytics.aggregateByDate(historicalExpenses, todayStr);
+
+  let sequence = [];
+  if (mode === 'daily') {
+    const daysDiff = DateRangeUtils.getDaysInclusive(rangeStartStr, rangeEndStr);
+    if (daysDiff >= 1 && daysDiff <= 31) {
+      sequence = FinanceAnalytics.generateDailySequence(rangeStartStr, rangeEndStr, dateMap);
+    } else {
+      const allDates = Array.from(dateMap.keys()).sort();
+      if (allDates.length > 31) {
+        const sliced = allDates.slice(-31);
+        sequence = FinanceAnalytics.generateDailySequence(sliced[0], sliced[sliced.length - 1], dateMap);
+      } else if (allDates.length > 0) {
+        sequence = FinanceAnalytics.generateDailySequence(allDates[0], allDates[allDates.length - 1], dateMap);
+      }
+    }
+  } else {
+    sequence = FinanceAnalytics.generateMonthlySequence(rangeStartStr, rangeEndStr, historicalExpenses, todayStr);
+  }
+
+  if (!sequence.length) {
+    spendingTimelineChart.innerHTML = '<p class="empty">No spending activity to chart for this period.</p>';
+    return;
+  }
+
+  const maxVal = Math.max(...sequence.map(s => s.amount), 1);
+
+  // Line Graph Math & SVG Generation
+  const svgW = 540;
+  const svgH = 145;
+  const padLeft = 48;
+  const padRight = 18;
+  const padTop = 16;
+  const padBottom = 26;
+  const plotW = svgW - padLeft - padRight;
+  const plotH = svgH - padTop - padBottom;
+  const yBase = padTop + plotH; // Zero baseline
+
+  const points = sequence.map((item, idx) => {
+    const val = Math.max(0, Number(item.amount) || 0);
+    const ratio = Math.min(1, Math.max(0, val / maxVal));
+    const x = sequence.length > 1
+      ? padLeft + (idx / (sequence.length - 1)) * plotW
+      : padLeft + plotW / 2;
+    const y = yBase - (ratio * plotH);
+    const clampedY = Math.min(yBase, Math.max(padTop, y));
+    return {
+      ...item,
+      val,
+      x,
+      y: clampedY
+    };
   });
 
-  const sortedDates = Array.from(dateMap.keys()).sort();
-  const displayDates = sortedDates.slice(-10);
-  const maxVal = Math.max(...displayDates.map(d => dateMap.get(d)), 1);
+  let linePathD = '';
+  let areaPathD = '';
+  if (points.length === 1) {
+    const p = points[0];
+    linePathD = `M ${padLeft.toFixed(1)} ${p.y.toFixed(1)} L ${(padLeft + plotW).toFixed(1)} ${p.y.toFixed(1)}`;
+    areaPathD = `M ${padLeft.toFixed(1)} ${p.y.toFixed(1)} L ${(padLeft + plotW).toFixed(1)} ${p.y.toFixed(1)} L ${(padLeft + plotW).toFixed(1)} ${yBase.toFixed(1)} L ${padLeft.toFixed(1)} ${yBase.toFixed(1)} Z`;
+  } else if (points.length > 1) {
+    // Straight-line linear interpolation guarantees monotone, non-overshooting trajectory
+    linePathD = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+    const firstP = points[0];
+    const lastP = points[points.length - 1];
+    areaPathD = `${linePathD} L ${lastP.x.toFixed(1)} ${yBase.toFixed(1)} L ${firstP.x.toFixed(1)} ${yBase.toFixed(1)} Z`;
+  }
+
+  const yTop = padTop;
+  const yMid = padTop + plotH / 2;
+  const formatYLabel = v => v >= 1000 ? `৳${(v / 1000).toFixed(1)}k` : `৳${Math.round(v)}`;
 
   spendingTimelineChart.innerHTML = `
     <div class="chart-bars-wrap">
-      ${displayDates.map(date => {
-        const val = dateMap.get(date);
-        const heightPct = Math.max(Math.round((val / maxVal) * 100), 8);
-        const dayLabel = formatShortDate(date);
+      ${sequence.map(item => {
+        const val = item.amount;
+        const count = item.count || 0;
+        const heightPct = val > 0 ? Math.max(Math.round((val / maxVal) * 100), 6) : 0;
+        const dayLabel = escapeHtml(item.label);
 
-        // Threshold coloring:
-        // > 500 ৳: Red
-        // > 300 ৳: Orange
-        // > 100 ৳: Yellow
-        // <= 100 ৳: Default Teal
-        let colorClass = 'bar-default';
-        if (val > 500) {
-          colorClass = 'bar-red';
-        } else if (val > 300) {
-          colorClass = 'bar-orange';
-        } else if (val > 100) {
-          colorClass = 'bar-yellow';
+        // Teal color assignment:
+        // 0 ৳: Flat zero bar (invisible/flat)
+        // >= ৳1000: Dark Teal
+        // < ৳1000: Default Teal
+        let colorClass = 'bar-teal';
+        if (val === 0) {
+          colorClass = 'bar-zero';
+        } else if (val >= 1000) {
+          colorClass = 'bar-dark-teal';
         }
+
+        const txCountLabel = `${count} transaction${count === 1 ? '' : 's'}`;
+        const tooltipText = `${escapeHtml(item.fullLabel || item.date)}: ${money.format(val)} (${txCountLabel})`;
 
         return `
           <div class="chart-col">
-            <div class="chart-tooltip">${escapeHtml(formatDate(date))}: ${money.format(val)}</div>
+            <div class="chart-tooltip">${tooltipText}</div>
             <div class="chart-bar-outer">
               <div class="chart-bar-inner ${colorClass}" style="height: ${heightPct}%;"></div>
             </div>
@@ -459,17 +815,85 @@ function renderTimelineChart(expenses) {
       }).join('')}
     </div>
     <div class="chart-legend">
-      <span class="legend-item"><span class="legend-dot bar-default"></span>&le; ${money.symbol}100</span>
-      <span class="legend-item"><span class="legend-dot bar-yellow"></span>&gt; ${money.symbol}100</span>
-      <span class="legend-item"><span class="legend-dot bar-orange"></span>&gt; ${money.symbol}300</span>
-      <span class="legend-item"><span class="legend-dot bar-red"></span>&gt; ${money.symbol}500</span>
+      <span class="legend-item"><span class="legend-dot bar-teal"></span>&lt; ${money.symbol}1,000</span>
+      <span class="legend-item"><span class="legend-dot bar-dark-teal"></span>&ge; ${money.symbol}1,000</span>
+    </div>
+
+    <!-- Spending Trend Line Graph -->
+    <div class="line-trend-section">
+      <div class="line-trend-header">
+        <div class="line-trend-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+          <span>Spending Trajectory (${mode === 'monthly' ? 'Monthly Trend' : 'Daily Trend'})</span>
+        </div>
+        <span class="line-trend-meta">${mode === 'monthly' ? 'Monthly spending pattern' : 'Daily spending pattern'}</span>
+      </div>
+      <div class="line-graph-svg-wrap">
+        <svg class="line-graph-svg" viewBox="0 0 ${svgW} ${svgH}" preserveAspectRatio="none">
+          <defs>
+            <clipPath id="chartPlotClip">
+              <rect x="${padLeft}" y="${padTop}" width="${plotW}" height="${plotH + 1}" />
+            </clipPath>
+            <linearGradient id="trendAreaGradient" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="currentColor" stop-opacity="0.32" style="color: var(--module-primary, #087f78);" />
+              <stop offset="100%" stop-color="currentColor" stop-opacity="0.02" style="color: var(--module-primary, #087f78);" />
+            </linearGradient>
+          </defs>
+
+          <!-- Reference dashed grid lines -->
+          <line class="trend-grid-line" x1="${padLeft}" y1="${yTop.toFixed(1)}" x2="${(padLeft + plotW).toFixed(1)}" y2="${yTop.toFixed(1)}" />
+          <text class="trend-y-label" x="${(padLeft - 6).toFixed(1)}" y="${yTop.toFixed(1)}" text-anchor="end">${formatYLabel(maxVal)}</text>
+
+          <line class="trend-grid-line" x1="${padLeft}" y1="${yMid.toFixed(1)}" x2="${(padLeft + plotW).toFixed(1)}" y2="${yMid.toFixed(1)}" />
+          <text class="trend-y-label" x="${(padLeft - 6).toFixed(1)}" y="${yMid.toFixed(1)}" text-anchor="end">${formatYLabel(maxVal / 2)}</text>
+
+          <line class="trend-axis-line" x1="${padLeft}" y1="${yBase.toFixed(1)}" x2="${(padLeft + plotW).toFixed(1)}" y2="${yBase.toFixed(1)}" />
+          <text class="trend-y-label" x="${(padLeft - 6).toFixed(1)}" y="${yBase.toFixed(1)}" text-anchor="end">৳0</text>
+
+          <!-- Gradient Area & Trend Line (strictly clipped to plot region) -->
+          ${areaPathD ? `<path class="trend-area-path" d="${areaPathD}" clip-path="url(#chartPlotClip)" />` : ''}
+          ${linePathD ? `<path class="trend-line-path" d="${linePathD}" clip-path="url(#chartPlotClip)" />` : ''}
+
+          <!-- Data Points -->
+          ${points.map(p => {
+            const count = p.count || 0;
+            const txCountLabel = `${count} transaction${count === 1 ? '' : 's'}`;
+            return `
+              <circle class="trend-point" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5">
+                <title>${escapeHtml(p.fullLabel || p.label || p.date)}: ${money.format(p.val)} (${txCountLabel})</title>
+              </circle>
+            `;
+          }).join('')}
+            </circle>
+          `).join('')}
+
+          <!-- X Axis Dates / Periods -->
+          ${points.map((p, idx) => {
+            const total = points.length;
+            let showLabel = true;
+            if (total > 24) {
+              showLabel = (idx === 0 || idx === total - 1 || idx % 4 === 0);
+            } else if (total > 14) {
+              showLabel = (idx === 0 || idx === total - 1 || idx % 2 === 0);
+            }
+            if (!showLabel) return '';
+            const labelStr = p.label || p.date;
+            return `<text class="trend-x-label" x="${p.x.toFixed(1)}" y="${(yBase + 16).toFixed(1)}">${escapeHtml(labelStr)}</text>`;
+          }).join('')}
+        </svg>
+      </div>
     </div>
   `;
 }
 
 function renderExpenses(expenses) {
-  listSubtitle.textContent = `${expenses.length} transaction${expenses.length === 1 ? '' : 's'} recorded`;
-  if (!expenses.length) {
+  const sorted = [...expenses].sort((a, b) => b.expenseDate.localeCompare(a.expenseDate));
+  const totalCount = sorted.length;
+
+  if (!totalCount) {
+    listSubtitle.textContent = '0 transactions recorded';
     expenseList.innerHTML = `
       <div class="empty-state">
         <div class="empty-icon">
@@ -478,15 +902,24 @@ function renderExpenses(expenses) {
         <p class="empty-title">No transactions found</p>
         <p class="empty-desc">Add a new expense or adjust your filters above.</p>
       </div>`;
+    if (expensePagination) expensePagination.innerHTML = '';
     return;
   }
 
-  expenseList.innerHTML = expenses
-    .sort((a, b) => b.expenseDate.localeCompare(a.expenseDate))
-    .map(expense => {
-      const displayTitle = getExpenseTitle(expense);
-      const hasSeparateNote = expense.note && expense.note.trim() && expense.note.trim().toLowerCase() !== displayTitle.toLowerCase();
-      return `
+  const totalPages = Math.ceil(totalCount / EXPENSES_PER_PAGE) || 1;
+  if (currentExpensePage > totalPages) currentExpensePage = totalPages;
+  if (currentExpensePage < 1) currentExpensePage = 1;
+
+  const startIndex = (currentExpensePage - 1) * EXPENSES_PER_PAGE;
+  const endIndex = Math.min(startIndex + EXPENSES_PER_PAGE, totalCount);
+  const pageExpenses = sorted.slice(startIndex, endIndex);
+
+  listSubtitle.textContent = `Showing ${startIndex + 1}–${endIndex} of ${totalCount} transaction${totalCount === 1 ? '' : 's'} recorded`;
+
+  expenseList.innerHTML = pageExpenses.map(expense => {
+    const displayTitle = getExpenseTitle(expense);
+    const hasSeparateNote = expense.note && expense.note.trim() && expense.note.trim().toLowerCase() !== displayTitle.toLowerCase();
+    return `
       <article class="expense-item">
         <div class="expense-primary">
           <div class="expense-header-line">
@@ -524,7 +957,42 @@ function renderExpenses(expenses) {
           </div>
         </div>
       </article>`;
-    }).join('');
+  }).join('');
+
+  // Render pagination controls (8 expenses per page with Next and Prev)
+  if (expensePagination) {
+    if (totalPages <= 1) {
+      expensePagination.innerHTML = `
+        <div class="pagination-bar">
+          <span class="pagination-info">Showing all <strong>${totalCount}</strong> transactions</span>
+          <span class="pagination-current-page">Page <strong>1</strong> of <strong>1</strong></span>
+        </div>`;
+    } else {
+      expensePagination.innerHTML = `
+        <div class="pagination-bar">
+          <span class="pagination-info">
+            Showing <strong>${startIndex + 1}–${endIndex}</strong> of <strong>${totalCount}</strong> transactions
+          </span>
+          <div class="pagination-controls">
+            <button type="button" class="pagination-btn" id="prevExpensePageBtn" ${currentExpensePage <= 1 ? 'disabled' : ''} aria-label="Previous 8 expenses">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"/>
+              </svg>
+              <span>Prev</span>
+            </button>
+            <span class="pagination-current-page" aria-live="polite">
+              Page <strong>${currentExpensePage}</strong> of <strong>${totalPages}</strong>
+            </span>
+            <button type="button" class="pagination-btn" id="nextExpensePageBtn" ${currentExpensePage >= totalPages ? 'disabled' : ''} aria-label="Next 8 expenses">
+              <span>Next</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </button>
+          </div>
+        </div>`;
+    }
+  }
 }
 
 function getExpenseTitle(expense) {
@@ -568,8 +1036,9 @@ expenseForm.addEventListener('submit', async event => {
     });
     if (!response.ok) throw new Error(await errorMessage(response, 'Could not add the expense.'));
     expenseForm.reset();
-    expenseForm.expenseDate.value = new Date().toISOString().slice(0, 10);
+    expenseForm.expenseDate.value = formatLocalDate(new Date());
     showToast('Expense Added', `"${data.title}" was recorded successfully.`, 'success');
+    currentExpensePage = 1;
     await loadExpenses();
   } catch (error) {
     formMessage.textContent = error.message;
@@ -690,10 +1159,64 @@ categoryList.addEventListener('click', async event => {
   }
 });
 
+function syncPresetButtonsWithFilters() {
+  const fromVal = fromFilter ? fromFilter.value : '';
+  const toVal = toFilter ? toFilter.value : '';
+  const now = new Date();
+
+  let matchingRange = null;
+  if (!fromVal && !toVal) {
+    matchingRange = 'all';
+  } else {
+    const week = DateRangeUtils.getThisWeek(now);
+    const month = DateRangeUtils.getThisMonth(now);
+    const last30 = DateRangeUtils.getLast30Days(now);
+    const year = DateRangeUtils.getThisYear(now);
+
+    if (fromVal === week.from && toVal === week.to) matchingRange = 'this-week';
+    else if (fromVal === month.from && toVal === month.to) matchingRange = 'this-month';
+    else if (fromVal === last30.from && toVal === last30.to) matchingRange = 'last-30';
+    else if (fromVal === year.from && toVal === year.to) matchingRange = 'this-year';
+  }
+
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.range === matchingRange);
+  });
+}
+
+function applyDateFilterPreset(range) {
+  const now = new Date();
+  if (range === 'all') {
+    if (fromFilter) fromFilter.value = '';
+    if (toFilter) toFilter.value = '';
+  } else if (range === 'this-week') {
+    const week = DateRangeUtils.getThisWeek(now);
+    if (fromFilter) fromFilter.value = week.from;
+    if (toFilter) toFilter.value = week.to;
+  } else if (range === 'this-month') {
+    const month = DateRangeUtils.getThisMonth(now);
+    if (fromFilter) fromFilter.value = month.from;
+    if (toFilter) toFilter.value = month.to;
+  } else if (range === 'last-30') {
+    const last30 = DateRangeUtils.getLast30Days(now);
+    if (fromFilter) fromFilter.value = last30.from;
+    if (toFilter) toFilter.value = last30.to;
+  } else if (range === 'this-year') {
+    const year = DateRangeUtils.getThisYear(now);
+    if (fromFilter) fromFilter.value = year.from;
+    if (toFilter) toFilter.value = year.to;
+  }
+
+  document.querySelectorAll('.preset-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.range === range);
+  });
+}
+
 // Filters
 for (const filter of [categoryFilter, fromFilter, toFilter]) {
   filter.addEventListener('change', () => {
-    document.querySelectorAll('.preset-btn').forEach(btn => btn.classList.remove('active'));
+    currentExpensePage = 1;
+    syncPresetButtonsWithFilters();
     loadExpenses().catch(showLoadError);
   });
 }
@@ -764,6 +1287,7 @@ if (editExpenseForm) {
       if (!response.ok) throw new Error(await errorMessage(response, 'Could not update expense.'));
       closeEditExpenseModal();
       showToast('Expense Updated', `"${data.title}" was updated successfully.`, 'success');
+      currentExpensePage = 1;
       await loadExpenses();
     } catch (error) {
       editExpenseMessage.textContent = error.message;
@@ -789,6 +1313,7 @@ expenseList.addEventListener('click', async event => {
         return;
       }
       showToast('Expense Deleted', 'Transaction removed.', 'success');
+      currentExpensePage = 1;
       await loadExpenses();
     } catch (err) {
       showToast('Error', err.message, 'error');
@@ -798,14 +1323,130 @@ expenseList.addEventListener('click', async event => {
   }
 });
 
-// View Navigation (Dashboard vs Expenses vs Trip Manager)
+// Recent Expenses Pagination Controls Click Handler
+if (expensePagination) {
+  expensePagination.addEventListener('click', event => {
+    const prevBtn = event.target.closest('#prevExpensePageBtn');
+    const nextBtn = event.target.closest('#nextExpensePageBtn');
+    if (prevBtn && currentExpensePage > 1) {
+      currentExpensePage--;
+      renderExpenses(currentExpenses);
+      const listPanel = document.querySelector('.list-panel');
+      if (listPanel) listPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else if (nextBtn) {
+      const totalPages = Math.ceil(currentExpenses.length / EXPENSES_PER_PAGE);
+      if (currentExpensePage < totalPages) {
+        currentExpensePage++;
+        renderExpenses(currentExpenses);
+        const listPanel = document.querySelector('.list-panel');
+        if (listPanel) listPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  });
+}
+
+// ====================================================
+// Finance Hub - Module Switcher & Dynamic Theming
+// ====================================================
+const MODULES = {
+  expenses: {
+    title: 'Expense Tracker',
+    subtitle: 'Keep your everyday spending clear, organized, and under control.',
+    pageTitle: 'Expense Tracker | Finance Hub',
+    badge: 'FINANCE HUB • EXPENSES'
+  },
+  trips: {
+    title: 'Trip Manager',
+    subtitle: 'Plan trips, track shared expenses, and settle balances together.',
+    pageTitle: 'Trip Manager | Finance Hub',
+    badge: 'FINANCE HUB • TRIPS'
+  }
+};
+
+const moduleSwitchExpenses = document.querySelector('#moduleSwitchExpenses');
+const moduleSwitchTrips = document.querySelector('#moduleSwitchTrips');
+const moduleHeaderTitle = document.querySelector('#moduleHeaderTitle');
+const moduleHeaderSubtitle = document.querySelector('#moduleHeaderSubtitle');
+const moduleBrandBadgeText = document.querySelector('#moduleBrandBadgeText');
+const expensesNavGroup = document.querySelector('#expensesNavGroup');
+const tripsNavGroup = document.querySelector('#tripsNavGroup');
 const viewTripsBtn = document.querySelector('#viewTripsBtn');
 const tripsSection = document.querySelector('#tripsSection');
 
+let currentActiveModule = 'expenses';
+
+function switchModule(moduleName, saveState = true) {
+  if (moduleName !== 'expenses' && moduleName !== 'trips') {
+    moduleName = 'expenses';
+  }
+  currentActiveModule = moduleName;
+
+  // 1. Set theme data attribute on documentElement
+  document.documentElement.setAttribute('data-module', moduleName);
+
+  // 2. Update page title
+  document.title = MODULES[moduleName].pageTitle;
+
+  // 3. Update dynamic module header
+  if (moduleHeaderTitle) moduleHeaderTitle.textContent = MODULES[moduleName].title;
+  if (moduleHeaderSubtitle) moduleHeaderSubtitle.textContent = MODULES[moduleName].subtitle;
+  if (moduleBrandBadgeText) moduleBrandBadgeText.textContent = MODULES[moduleName].badge;
+
+  // 4. Update switcher tabs
+  const isExp = moduleName === 'expenses';
+  if (moduleSwitchExpenses) {
+    moduleSwitchExpenses.classList.toggle('active', isExp);
+    moduleSwitchExpenses.setAttribute('aria-selected', isExp ? 'true' : 'false');
+  }
+  if (moduleSwitchTrips) {
+    moduleSwitchTrips.classList.toggle('active', !isExp);
+    moduleSwitchTrips.setAttribute('aria-selected', !isExp ? 'true' : 'false');
+  }
+
+  // 5. Update Navigation Groups
+  if (expensesNavGroup) {
+    expensesNavGroup.style.display = isExp ? 'flex' : 'none';
+  }
+  if (tripsNavGroup) {
+    tripsNavGroup.style.display = !isExp ? 'flex' : 'none';
+  }
+
+  // 6. Update View Sections
+  if (isExp) {
+    const isExpensesView = viewExpensesBtn && viewExpensesBtn.classList.contains('active');
+    if (dashboardSection) dashboardSection.classList.toggle('active', !isExpensesView);
+    if (expensesSection) expensesSection.classList.toggle('active', isExpensesView);
+    if (tripsSection) tripsSection.classList.remove('active');
+    if (quickDatePresets) quickDatePresets.style.display = 'flex';
+  } else {
+    if (dashboardSection) dashboardSection.classList.remove('active');
+    if (expensesSection) expensesSection.classList.remove('active');
+    if (tripsSection) tripsSection.classList.add('active');
+    if (quickDatePresets) quickDatePresets.style.display = 'none';
+
+    // Trigger trip manager load
+    if (window.tripManager && typeof window.tripManager.onViewActivated === 'function') {
+      window.tripManager.onViewActivated();
+    }
+  }
+
+  // 7. Persist in localStorage
+  if (saveState) {
+    try {
+      localStorage.setItem('finance_hub_module', moduleName);
+    } catch (e) {}
+  }
+}
+
 function switchMainTab(target) {
+  if (target === 'trips') {
+    switchModule('trips');
+    return;
+  }
+
+  switchModule('expenses', false);
   const isDashboard = target === 'dashboard';
   const isExpenses = target === 'expenses';
-  const isTrips = target === 'trips';
 
   if (viewDashboardBtn) {
     viewDashboardBtn.classList.toggle('active', isDashboard);
@@ -817,23 +1458,38 @@ function switchMainTab(target) {
     viewExpensesBtn.setAttribute('aria-selected', isExpenses ? 'true' : 'false');
   }
 
-  if (viewTripsBtn) {
-    viewTripsBtn.classList.toggle('active', isTrips);
-    viewTripsBtn.setAttribute('aria-selected', isTrips ? 'true' : 'false');
-  }
-
   if (dashboardSection) dashboardSection.classList.toggle('active', isDashboard);
   if (expensesSection) expensesSection.classList.toggle('active', isExpenses);
-  if (tripsSection) tripsSection.classList.toggle('active', isTrips);
-
-  if (quickDatePresets) {
-    quickDatePresets.style.display = isTrips ? 'none' : 'flex';
-  }
-
-  if (isTrips && window.tripManager && typeof window.tripManager.onViewActivated === 'function') {
-    window.tripManager.onViewActivated();
-  }
+  if (tripsSection) tripsSection.classList.remove('active');
+  if (quickDatePresets) quickDatePresets.style.display = 'flex';
 }
+
+if (moduleSwitchExpenses) {
+  moduleSwitchExpenses.addEventListener('click', () => switchModule('expenses'));
+}
+if (moduleSwitchTrips) {
+  moduleSwitchTrips.addEventListener('click', () => switchModule('trips'));
+}
+
+// Keyboard navigation for Module Switcher
+[moduleSwitchExpenses, moduleSwitchTrips].forEach(btn => {
+  if (!btn) return;
+  btn.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (moduleSwitchTrips) {
+        moduleSwitchTrips.focus();
+        switchModule('trips');
+      }
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (moduleSwitchExpenses) {
+        moduleSwitchExpenses.focus();
+        switchModule('expenses');
+      }
+    }
+  });
+});
 
 if (viewDashboardBtn) viewDashboardBtn.addEventListener('click', () => switchMainTab('dashboard'));
 if (viewExpensesBtn) viewExpensesBtn.addEventListener('click', () => switchMainTab('expenses'));
@@ -847,39 +1503,19 @@ window.escapeHtml = escapeHtml;
 window.formatDate = formatDate;
 window.errorMessage = errorMessage;
 window.switchMainTab = switchMainTab;
+window.switchModule = switchModule;
 
 // Quick Date Presets
-quickDatePresets.addEventListener('click', event => {
-  const btn = event.target.closest('.preset-btn');
-  if (!btn) return;
+if (quickDatePresets) {
+  quickDatePresets.addEventListener('click', event => {
+    const btn = event.target.closest('.preset-btn');
+    if (!btn) return;
 
-  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-
-  const range = btn.dataset.range;
-  const now = new Date();
-  const todayStr = now.toISOString().slice(0, 10);
-
-  if (range === 'all') {
-    fromFilter.value = '';
-    toFilter.value = '';
-  } else if (range === 'this-month') {
-    const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
-    fromFilter.value = firstDay.toISOString().slice(0, 10);
-    toFilter.value = todayStr;
-  } else if (range === 'last-30') {
-    const prior = new Date();
-    prior.setDate(prior.getDate() - 30);
-    fromFilter.value = prior.toISOString().slice(0, 10);
-    toFilter.value = todayStr;
-  } else if (range === 'this-year') {
-    const firstDayYear = new Date(now.getFullYear(), 0, 1);
-    fromFilter.value = firstDayYear.toISOString().slice(0, 10);
-    toFilter.value = todayStr;
-  }
-
-  loadExpenses().catch(showLoadError);
-});
+    currentExpensePage = 1;
+    applyDateFilterPreset(btn.dataset.range);
+    loadExpenses().catch(showLoadError);
+  });
+}
 
 function showLoadError() {
   expenseList.innerHTML = '<p class="empty">Could not reach the API. Is the server running?</p>';
@@ -1008,9 +1644,23 @@ document.addEventListener('keydown', event => {
   }
 });
 
-// Initial Data Load after Auth Verification
+// Initial Data Load after Auth Verification & Module Restoration
 checkAuth().then(authenticated => {
   if (authenticated) {
+    // Restore saved module from localStorage or URL parameter
+    const initialModule = (function () {
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.has('trip_invite') || window.location.hash === '#trips') {
+        return 'trips';
+      }
+      try {
+        return localStorage.getItem('finance_hub_module') || 'expenses';
+      } catch (e) {
+        return 'expenses';
+      }
+    })();
+    switchModule(initialModule, false);
+
     Promise.all([loadCategories(), loadExpenses()]).catch(showLoadError);
   }
 });
