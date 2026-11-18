@@ -1,0 +1,337 @@
+package com.forkan.expenses.trip;
+
+import com.forkan.expenses.trip.entity.Trip;
+import com.forkan.expenses.trip.entity.TripCategory;
+import com.forkan.expenses.trip.entity.TripExpense;
+import com.forkan.expenses.trip.entity.TripExpenseSplit;
+import com.forkan.expenses.trip.entity.TripMember;
+import com.forkan.expenses.trip.enums.SplitType;
+import com.forkan.expenses.trip.enums.TripMemberRole;
+import com.forkan.expenses.trip.enums.TripMemberStatus;
+import com.forkan.expenses.trip.repository.TripCategoryRepository;
+import com.forkan.expenses.trip.repository.TripExpenseRepository;
+import com.forkan.expenses.trip.repository.TripExpenseSplitRepository;
+import com.forkan.expenses.trip.repository.TripMemberRepository;
+import com.forkan.expenses.trip.repository.TripRepository;
+import com.forkan.expenses.trip.repository.TripSettlementPaymentRepository;
+import com.forkan.expenses.user.User;
+import com.forkan.expenses.user.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest(properties = {
+        "spring.datasource.url=jdbc:h2:mem:trip-integration-tests;DB_CLOSE_DELAY=-1"
+})
+@AutoConfigureMockMvc
+class TripIntegrationTests {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private TripRepository tripRepository;
+
+    @Autowired
+    private TripMemberRepository memberRepository;
+
+    @Autowired
+    private TripCategoryRepository categoryRepository;
+
+    @Autowired
+    private TripExpenseRepository expenseRepository;
+
+    @Autowired
+    private TripExpenseSplitRepository splitRepository;
+
+    @Autowired
+    private TripSettlementPaymentRepository paymentRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    private User alice;
+    private User bob;
+    private User charlie;
+    private User outsider;
+
+    @BeforeEach
+    void setUp() {
+        paymentRepository.deleteAll();
+        splitRepository.deleteAll();
+        expenseRepository.deleteAll();
+        categoryRepository.deleteAll();
+        memberRepository.deleteAll();
+        tripRepository.deleteAll();
+        userRepository.deleteAll();
+
+        alice = userRepository.save(new User("sub-alice", "alice@example.com", "Alice", null, true));
+        bob = userRepository.save(new User("sub-bob", "bob@example.com", "Bob", null, true));
+        charlie = userRepository.save(new User("sub-charlie", "charlie@example.com", "Charlie", null, true));
+        outsider = userRepository.save(new User("sub-outsider", "outsider@example.com", "Outsider", null, true));
+    }
+
+    @Test
+    @DisplayName("Complete Trip Lifecycle: Create, Add Members, Categories, Flexible Expense Sharing, Settlements")
+    void testCompleteTripLifecycle() throws Exception {
+        // 1. Alice creates a Trip
+        String createJson = """
+                {
+                    "name": "Cox's Bazar Tour",
+                    "description": "Beach weekend with friends",
+                    "destination": "Cox's Bazar",
+                    "startDate": "2026-11-20",
+                    "endDate": "2026-11-24",
+                    "currencyCode": "BDT"
+                }
+                """;
+
+        mockMvc.perform(post("/api/trips")
+                        .with(user("sub-alice"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(createJson))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("Cox's Bazar Tour"))
+                .andExpect(jsonPath("$.isOwner").value(true))
+                .andExpect(jsonPath("$.memberCount").value(1));
+
+        Trip trip = tripRepository.findAll().get(0);
+        Long tripId = trip.getId();
+
+        // 2. Default categories should be automatically initialized (7 default categories)
+        mockMvc.perform(get("/api/trips/" + tripId + "/categories")
+                        .with(user("sub-alice")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(7)));
+
+        TripCategory foodCat = categoryRepository.findByTripIdAndNameIgnoreCase(tripId, "Food").orElseThrow();
+        Long foodCatId = foodCat.getId();
+
+        // 3. Alice adds Bob and Charlie to the Trip
+        String addBobJson = """
+                {
+                    "displayName": "Bob",
+                    "invitedEmail": "bob@example.com",
+                    "targetBudget": 5000.00,
+                    "role": "MEMBER"
+                }
+                """;
+        mockMvc.perform(post("/api/trips/" + tripId + "/members")
+                        .with(user("sub-alice"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(addBobJson))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.displayName").value("Bob"));
+
+        String addCharlieJson = """
+                {
+                    "displayName": "Charlie",
+                    "invitedEmail": "charlie@example.com",
+                    "role": "MEMBER"
+                }
+                """;
+        mockMvc.perform(post("/api/trips/" + tripId + "/members")
+                        .with(user("sub-alice"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(addCharlieJson))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.displayName").value("Charlie"));
+
+        TripMember aliceMember = memberRepository.findByTripIdAndUserId(tripId, alice.getId()).orElseThrow();
+        TripMember bobMember = memberRepository.findByTripIdAndUserId(tripId, bob.getId()).orElseThrow();
+        TripMember charlieMember = memberRepository.findByTripIdAndUserId(tripId, charlie.getId()).orElseThrow();
+
+        // 4. Bob records Expense 1: ৳1,200 shared only between Alice and Bob (Charlie NOT selected!)
+        String exp1Json = String.format("""
+                {
+                    "paidByMemberId": %d,
+                    "title": "Seafood Lunch",
+                    "amount": 1200.00,
+                    "categoryId": %d,
+                    "note": "Only Alice and Bob ate",
+                    "expenseDate": "2026-11-20",
+                    "splitType": "EQUAL",
+                    "participantMemberIds": [%d, %d]
+                }
+                """, bobMember.getId(), foodCatId, aliceMember.getId(), bobMember.getId());
+
+        mockMvc.perform(post("/api/trips/" + tripId + "/expenses")
+                        .with(user("sub-bob"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(exp1Json))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.amount").value(1200.00))
+                .andExpect(jsonPath("$.splits", hasSize(2)))
+                .andExpect(jsonPath("$.splits[0].shareAmount").value(600.00))
+                .andExpect(jsonPath("$.splits[1].shareAmount").value(600.00));
+
+        // 5. Alice records Expense 2: ৳1,500 paid by Alice, shared only with Charlie (Alice excluded from split!)
+        String exp2Json = String.format("""
+                {
+                    "paidByMemberId": %d,
+                    "title": "Charlie Train Ticket",
+                    "amount": 1500.00,
+                    "categoryId": %d,
+                    "note": "Paid by Alice for Charlie",
+                    "expenseDate": "2026-11-20",
+                    "splitType": "EQUAL",
+                    "participantMemberIds": [%d]
+                }
+                """, aliceMember.getId(), foodCatId, charlieMember.getId());
+
+        mockMvc.perform(post("/api/trips/" + tripId + "/expenses")
+                        .with(user("sub-alice"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(exp2Json))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.amount").value(1500.00))
+                .andExpect(jsonPath("$.splits", hasSize(1)))
+                .andExpect(jsonPath("$.splits[0].memberDisplayName").value("Charlie"))
+                .andExpect(jsonPath("$.splits[0].shareAmount").value(1500.00));
+
+        // 6. Verify Settlement Summary:
+        // Total Expenses = 1200 + 1500 = 2700
+        // Bob: paid 1200, share 600 -> Net +600
+        // Alice: paid 1500, share 600 -> Net +900
+        // Charlie: paid 0, share 1500 -> Net -1500
+        mockMvc.perform(get("/api/trips/" + tripId + "/settlements")
+                        .with(user("sub-alice")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("OUTSTANDING"))
+                .andExpect(jsonPath("$.totalExpenses").value(2700.00));
+
+        // 7. Charlie records settlement payment to Alice (৳900)
+        String payment1Json = String.format("""
+                {
+                    "payerMemberId": %d,
+                    "receiverMemberId": %d,
+                    "amount": 900.00,
+                    "paymentDate": "2026-11-21",
+                    "note": "Transfer via bKash"
+                }
+                """, charlieMember.getId(), aliceMember.getId());
+
+        mockMvc.perform(post("/api/trips/" + tripId + "/settlements/payments")
+                        .with(user("sub-charlie"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payment1Json))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.amount").value(900.00));
+
+        // Now trip should be PARTIALLY_SETTLED
+        mockMvc.perform(get("/api/trips/" + tripId + "/settlements")
+                        .with(user("sub-charlie")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PARTIALLY_SETTLED"));
+
+        // Charlie pays Bob remaining ৳600
+        String payment2Json = String.format("""
+                {
+                    "payerMemberId": %d,
+                    "receiverMemberId": %d,
+                    "amount": 600.00,
+                    "paymentDate": "2026-11-21",
+                    "note": "Final transfer"
+                }
+                """, charlieMember.getId(), bobMember.getId());
+
+        mockMvc.perform(post("/api/trips/" + tripId + "/settlements/payments")
+                        .with(user("sub-charlie"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payment2Json))
+                .andExpect(status().isCreated());
+
+        // Now trip should be fully SETTLED!
+        mockMvc.perform(get("/api/trips/" + tripId + "/settlements")
+                        .with(user("sub-alice")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SETTLED"));
+
+        // 8. Trip Summary Dashboard check
+        mockMvc.perform(get("/api/trips/" + tripId + "/summary")
+                        .with(user("sub-bob")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Cox's Bazar Tour"))
+                .andExpect(jsonPath("$.totalExpenseAmount").value(2700.00))
+                .andExpect(jsonPath("$.totalExpenseCount").value(2))
+                .andExpect(jsonPath("$.totalSettlementPayments").value(1500.00))
+                .andExpect(jsonPath("$.members", hasSize(3)))
+                .andExpect(jsonPath("$.categoryBreakdown", hasSize(1)))
+                .andExpect(jsonPath("$.settlementSummary.status").value("SETTLED"));
+    }
+
+    @Test
+    @DisplayName("Security & Access Control: Non-member cannot access private trip information")
+    void testNonMemberForbidden() throws Exception {
+        Trip trip = tripRepository.save(new Trip(
+                "Private Trip", "Secret", "Sylhet", LocalDate.now(), LocalDate.now().plusDays(2), alice.getId(), "BDT"
+        ));
+        memberRepository.save(new TripMember(trip.getId(), alice.getId(), "Alice", alice.getEmail(), null,
+                TripMemberRole.OWNER, TripMemberStatus.ACTIVE));
+
+        // Outsider attempts to view trip -> 403 Forbidden
+        mockMvc.perform(get("/api/trips/" + trip.getId()).with(user("sub-outsider")))
+                .andExpect(status().isForbidden());
+
+        // Outsider attempts to view expenses -> 403 Forbidden
+        mockMvc.perform(get("/api/trips/" + trip.getId() + "/expenses").with(user("sub-outsider")))
+                .andExpect(status().isForbidden());
+
+        // Outsider attempts to view summary -> 403 Forbidden
+        mockMvc.perform(get("/api/trips/" + trip.getId() + "/summary").with(user("sub-outsider")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Financial Safeguard: Cannot remove member who has recorded expenses")
+    void testCannotRemoveMemberWithFinancialHistory() throws Exception {
+        Trip trip = tripRepository.save(new Trip(
+                "Beach Trip", null, null, null, null, alice.getId(), "BDT"
+        ));
+        TripMember aliceM = memberRepository.save(new TripMember(trip.getId(), alice.getId(), "Alice", alice.getEmail(), null,
+                TripMemberRole.OWNER, TripMemberStatus.ACTIVE));
+        TripMember bobM = memberRepository.save(new TripMember(trip.getId(), bob.getId(), "Bob", bob.getEmail(), null,
+                TripMemberRole.MEMBER, TripMemberStatus.ACTIVE));
+
+        TripCategory cat = categoryRepository.save(new TripCategory(trip.getId(), "General"));
+
+        // Bob paid an expense
+        TripExpense exp = expenseRepository.save(new TripExpense(
+                trip.getId(), bobM.getId(), bob.getId(), "Snacks", new BigDecimal("50.00"), cat.getId(), null, LocalDate.now(), SplitType.EQUAL
+        ));
+        splitRepository.save(new TripExpenseSplit(exp.getId(), bobM.getId(), new BigDecimal("50.00")));
+
+        // Alice tries to remove Bob -> 409 Conflict
+        mockMvc.perform(delete("/api/trips/" + trip.getId() + "/members/" + bobM.getId())
+                        .with(user("sub-alice"))
+                        .with(csrf()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(containsString("recorded expenses")));
+    }
+}

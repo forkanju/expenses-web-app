@@ -798,26 +798,55 @@ expenseList.addEventListener('click', async event => {
   }
 });
 
-// View Navigation (Dashboard vs Expenses)
-viewDashboardBtn.addEventListener('click', () => {
-  viewDashboardBtn.classList.add('active');
-  viewDashboardBtn.setAttribute('aria-selected', 'true');
-  viewExpensesBtn.classList.remove('active');
-  viewExpensesBtn.setAttribute('aria-selected', 'false');
+// View Navigation (Dashboard vs Expenses vs Trip Manager)
+const viewTripsBtn = document.querySelector('#viewTripsBtn');
+const tripsSection = document.querySelector('#tripsSection');
 
-  dashboardSection.classList.add('active');
-  expensesSection.classList.remove('active');
-});
+function switchMainTab(target) {
+  const isDashboard = target === 'dashboard';
+  const isExpenses = target === 'expenses';
+  const isTrips = target === 'trips';
 
-viewExpensesBtn.addEventListener('click', () => {
-  viewExpensesBtn.classList.add('active');
-  viewExpensesBtn.setAttribute('aria-selected', 'true');
-  viewDashboardBtn.classList.remove('active');
-  viewDashboardBtn.setAttribute('aria-selected', 'false');
+  if (viewDashboardBtn) {
+    viewDashboardBtn.classList.toggle('active', isDashboard);
+    viewDashboardBtn.setAttribute('aria-selected', isDashboard ? 'true' : 'false');
+  }
 
-  expensesSection.classList.add('active');
-  dashboardSection.classList.remove('active');
-});
+  if (viewExpensesBtn) {
+    viewExpensesBtn.classList.toggle('active', isExpenses);
+    viewExpensesBtn.setAttribute('aria-selected', isExpenses ? 'true' : 'false');
+  }
+
+  if (viewTripsBtn) {
+    viewTripsBtn.classList.toggle('active', isTrips);
+    viewTripsBtn.setAttribute('aria-selected', isTrips ? 'true' : 'false');
+  }
+
+  if (dashboardSection) dashboardSection.classList.toggle('active', isDashboard);
+  if (expensesSection) expensesSection.classList.toggle('active', isExpenses);
+  if (tripsSection) tripsSection.classList.toggle('active', isTrips);
+
+  if (quickDatePresets) {
+    quickDatePresets.style.display = isTrips ? 'none' : 'flex';
+  }
+
+  if (isTrips && window.tripManager && typeof window.tripManager.onViewActivated === 'function') {
+    window.tripManager.onViewActivated();
+  }
+}
+
+if (viewDashboardBtn) viewDashboardBtn.addEventListener('click', () => switchMainTab('dashboard'));
+if (viewExpensesBtn) viewExpensesBtn.addEventListener('click', () => switchMainTab('expenses'));
+if (viewTripsBtn) viewTripsBtn.addEventListener('click', () => switchMainTab('trips'));
+
+// Export core utilities for modular components
+window.apiFetch = apiFetch;
+window.money = money;
+window.showToast = showToast;
+window.escapeHtml = escapeHtml;
+window.formatDate = formatDate;
+window.errorMessage = errorMessage;
+window.switchMainTab = switchMainTab;
 
 // Quick Date Presets
 quickDatePresets.addEventListener('click', event => {

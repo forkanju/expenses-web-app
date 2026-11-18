@@ -51,6 +51,12 @@ public class DatabaseIndexMigrationRunner implements ApplicationRunner {
                 recordMigration(3, "Ensure user_id columns and composite indexes on categories and expenses");
             }
 
+            // Migration V4: Create Trip Manager module tables and indexes
+            if (!isMigrationApplied(4)) {
+                applyMigrationV4CreateTripManagerTablesAndIndexes();
+                recordMigration(4, "Create Trip Manager tables and indexes");
+            }
+
             log.info("Database versioned migrations completed successfully.");
         } catch (Exception e) {
             log.warn("Versioned database migration warning: {}", e.getMessage());
@@ -194,6 +200,143 @@ public class DatabaseIndexMigrationRunner implements ApplicationRunner {
             log.info("Migration V3: Ownership columns and indexes verified.");
         } catch (Exception e) {
             log.info("Migration V3 note: {}", e.getMessage());
+        }
+    }
+
+    private void applyMigrationV4CreateTripManagerTablesAndIndexes() {
+        log.info("Applying Migration V4: Creating Trip Manager tables and indexes...");
+        try {
+            // 1. trips table
+            jdbcTemplate.execute(
+                    "CREATE TABLE IF NOT EXISTS trips (" +
+                    "  id BIGINT AUTO_INCREMENT PRIMARY KEY," +
+                    "  name VARCHAR(100) NOT NULL," +
+                    "  description VARCHAR(500)," +
+                    "  destination VARCHAR(150)," +
+                    "  start_date DATE," +
+                    "  end_date DATE," +
+                    "  created_by_user_id BIGINT NOT NULL," +
+                    "  currency_code VARCHAR(10) NOT NULL DEFAULT 'BDT'," +
+                    "  status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'," +
+                    "  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP," +
+                    "  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP" +
+                    ")"
+            );
+
+            // 2. trip_members table
+            jdbcTemplate.execute(
+                    "CREATE TABLE IF NOT EXISTS trip_members (" +
+                    "  id BIGINT AUTO_INCREMENT PRIMARY KEY," +
+                    "  trip_id BIGINT NOT NULL," +
+                    "  user_id BIGINT NULL," +
+                    "  display_name VARCHAR(100) NOT NULL," +
+                    "  invited_email VARCHAR(255) NULL," +
+                    "  target_budget DECIMAL(12, 2) NULL," +
+                    "  role VARCHAR(20) NOT NULL DEFAULT 'MEMBER'," +
+                    "  status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'," +
+                    "  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP," +
+                    "  joined_at TIMESTAMP NULL" +
+                    ")"
+            );
+
+            // 3. trip_categories table
+            jdbcTemplate.execute(
+                    "CREATE TABLE IF NOT EXISTS trip_categories (" +
+                    "  id BIGINT AUTO_INCREMENT PRIMARY KEY," +
+                    "  trip_id BIGINT NOT NULL," +
+                    "  name VARCHAR(50) NOT NULL," +
+                    "  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP" +
+                    ")"
+            );
+
+            // 4. trip_expenses table
+            jdbcTemplate.execute(
+                    "CREATE TABLE IF NOT EXISTS trip_expenses (" +
+                    "  id BIGINT AUTO_INCREMENT PRIMARY KEY," +
+                    "  trip_id BIGINT NOT NULL," +
+                    "  paid_by_member_id BIGINT NOT NULL," +
+                    "  created_by_user_id BIGINT NOT NULL," +
+                    "  title VARCHAR(150)," +
+                    "  amount DECIMAL(12, 2) NOT NULL," +
+                    "  category_id BIGINT NOT NULL," +
+                    "  note VARCHAR(500)," +
+                    "  expense_date DATE NOT NULL," +
+                    "  split_type VARCHAR(20) NOT NULL DEFAULT 'EQUAL'," +
+                    "  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP," +
+                    "  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP" +
+                    ")"
+            );
+
+            // 5. trip_expense_splits table
+            jdbcTemplate.execute(
+                    "CREATE TABLE IF NOT EXISTS trip_expense_splits (" +
+                    "  id BIGINT AUTO_INCREMENT PRIMARY KEY," +
+                    "  trip_expense_id BIGINT NOT NULL," +
+                    "  trip_member_id BIGINT NOT NULL," +
+                    "  share_amount DECIMAL(12, 2) NOT NULL," +
+                    "  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP" +
+                    ")"
+            );
+
+            // 6. trip_settlement_payments table
+            jdbcTemplate.execute(
+                    "CREATE TABLE IF NOT EXISTS trip_settlement_payments (" +
+                    "  id BIGINT AUTO_INCREMENT PRIMARY KEY," +
+                    "  trip_id BIGINT NOT NULL," +
+                    "  payer_member_id BIGINT NOT NULL," +
+                    "  receiver_member_id BIGINT NOT NULL," +
+                    "  amount DECIMAL(12, 2) NOT NULL," +
+                    "  payment_date DATE NOT NULL," +
+                    "  note VARCHAR(500)," +
+                    "  recorded_by_user_id BIGINT NOT NULL," +
+                    "  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP" +
+                    ")"
+            );
+
+            // 7. trip_invitations table
+            jdbcTemplate.execute(
+                    "CREATE TABLE IF NOT EXISTS trip_invitations (" +
+                    "  id BIGINT AUTO_INCREMENT PRIMARY KEY," +
+                    "  trip_id BIGINT NOT NULL," +
+                    "  trip_member_id BIGINT NULL," +
+                    "  invited_email VARCHAR(255) NULL," +
+                    "  token VARCHAR(64) NOT NULL," +
+                    "  status VARCHAR(20) NOT NULL DEFAULT 'PENDING'," +
+                    "  expires_at TIMESTAMP NOT NULL," +
+                    "  invited_by_user_id BIGINT NOT NULL," +
+                    "  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP" +
+                    ")"
+            );
+
+            // Indexes and constraints
+            executeQuietly("CREATE INDEX idx_trips_created_by ON trips (created_by_user_id)");
+            executeQuietly("CREATE INDEX idx_trips_status ON trips (status)");
+            executeQuietly("CREATE INDEX idx_trip_members_trip ON trip_members (trip_id)");
+            executeQuietly("CREATE INDEX idx_trip_members_user ON trip_members (user_id)");
+            executeQuietly("CREATE UNIQUE INDEX uk_trip_categories_trip_name ON trip_categories (trip_id, name)");
+            executeQuietly("CREATE INDEX idx_trip_expenses_trip ON trip_expenses (trip_id)");
+            executeQuietly("CREATE INDEX idx_trip_expenses_payer ON trip_expenses (paid_by_member_id)");
+            executeQuietly("CREATE INDEX idx_trip_expenses_category ON trip_expenses (category_id)");
+            executeQuietly("CREATE INDEX idx_trip_splits_expense ON trip_expense_splits (trip_expense_id)");
+            executeQuietly("CREATE INDEX idx_trip_splits_member ON trip_expense_splits (trip_member_id)");
+            executeQuietly("CREATE UNIQUE INDEX uk_trip_splits_expense_member ON trip_expense_splits (trip_expense_id, trip_member_id)");
+            executeQuietly("CREATE INDEX idx_trip_settlements_trip ON trip_settlement_payments (trip_id)");
+            executeQuietly("CREATE INDEX idx_trip_settlements_payer ON trip_settlement_payments (payer_member_id)");
+            executeQuietly("CREATE INDEX idx_trip_settlements_receiver ON trip_settlement_payments (receiver_member_id)");
+            executeQuietly("CREATE UNIQUE INDEX uk_trip_invitations_token ON trip_invitations (token)");
+            executeQuietly("CREATE INDEX idx_trip_invitations_trip ON trip_invitations (trip_id)");
+
+            log.info("Migration V4: Trip Manager tables and indexes created successfully.");
+        } catch (Exception e) {
+            log.warn("Migration V4 warning: {}", e.getMessage());
+        }
+    }
+
+    private void executeQuietly(String sql) {
+        try {
+            jdbcTemplate.execute(sql);
+        } catch (Exception ignored) {
+            // Index or constraint might already exist
         }
     }
 

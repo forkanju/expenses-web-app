@@ -50,7 +50,8 @@ public class SecurityConfig {
                     "/api/auth/dev-login",
                     "/api/auth/logout",
                     "/oauth2/**",
-                    "/login/oauth2/**"
+                    "/login/oauth2/**",
+                    "/api/trips/invitations/*"
                 ).permitAll()
                 .anyRequest().authenticated()
             )
