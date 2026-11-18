@@ -866,8 +866,6 @@ function renderTimelineChart(expenses) {
               </circle>
             `;
           }).join('')}
-            </circle>
-          `).join('')}
 
           <!-- X Axis Dates / Periods -->
           ${points.map((p, idx) => {
