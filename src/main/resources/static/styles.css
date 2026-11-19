@@ -2854,6 +2854,16 @@ dialog::backdrop {
   gap: 6px;
 }
 
+.trip-card-balances {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: var(--surface-subtle);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 14px;
+}
+
 .trip-card-footer {
   margin-top: auto;
   padding-top: 14px;

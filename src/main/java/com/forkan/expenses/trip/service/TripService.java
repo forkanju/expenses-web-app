@@ -9,6 +9,8 @@ import com.forkan.expenses.trip.enums.TripMemberRole;
 import com.forkan.expenses.trip.enums.TripMemberStatus;
 import com.forkan.expenses.trip.enums.TripStatus;
 import com.forkan.expenses.trip.exception.TripValidationException;
+import com.forkan.expenses.trip.repository.TripExpenseRepository;
+import com.forkan.expenses.trip.repository.TripExpenseSplitRepository;
 import com.forkan.expenses.trip.repository.TripMemberRepository;
 import com.forkan.expenses.trip.repository.TripRepository;
 import com.forkan.expenses.user.User;
@@ -16,6 +18,8 @@ import com.forkan.expenses.user.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -23,19 +27,27 @@ import java.util.Optional;
 @Service
 public class TripService {
 
+    private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+
     private final TripRepository tripRepository;
     private final TripMemberRepository memberRepository;
+    private final TripExpenseRepository expenseRepository;
+    private final TripExpenseSplitRepository splitRepository;
     private final TripCategoryService categoryService;
     private final TripSecurityService securityService;
     private final UserRepository userRepository;
 
     public TripService(TripRepository tripRepository,
                        TripMemberRepository memberRepository,
+                       TripExpenseRepository expenseRepository,
+                       TripExpenseSplitRepository splitRepository,
                        TripCategoryService categoryService,
                        TripSecurityService securityService,
                        UserRepository userRepository) {
         this.tripRepository = tripRepository;
         this.memberRepository = memberRepository;
+        this.expenseRepository = expenseRepository;
+        this.splitRepository = splitRepository;
         this.categoryService = categoryService;
         this.securityService = securityService;
         this.userRepository = userRepository;
@@ -159,7 +171,29 @@ public class TripService {
         boolean isOwner = securityService.isTripOwner(trip, currentUserId);
 
         Optional<TripMember> memberOpt = memberRepository.findByTripIdAndUserId(trip.getId(), currentUserId);
+        if (memberOpt.isEmpty() && isOwner) {
+            memberOpt = memberRepository.findByTripIdOrderByCreatedAtAsc(trip.getId()).stream()
+                    .filter(m -> m.getRole() == TripMemberRole.OWNER)
+                    .findFirst();
+        }
         TripMemberRole userRole = memberOpt.map(TripMember::getRole).orElse(isOwner ? TripMemberRole.OWNER : null);
+
+        BigDecimal paid = ZERO;
+        BigDecimal share = ZERO;
+        BigDecimal net = ZERO;
+
+        if (memberOpt.isPresent()) {
+            Long memberId = memberOpt.get().getId();
+            BigDecimal p = expenseRepository.sumAmountByTripIdAndPaidByMemberId(trip.getId(), memberId);
+            if (p != null) {
+                paid = p.setScale(2, RoundingMode.HALF_UP);
+            }
+            BigDecimal s = splitRepository.sumShareAmountByTripIdAndMemberId(trip.getId(), memberId);
+            if (s != null) {
+                share = s.setScale(2, RoundingMode.HALF_UP);
+            }
+            net = paid.subtract(share).setScale(2, RoundingMode.HALF_UP);
+        }
 
         return new TripResponse(
                 trip.getId(),
@@ -175,7 +209,10 @@ public class TripService {
                 trip.getUpdatedAt(),
                 memberCount,
                 isOwner,
-                userRole
+                userRole,
+                paid,
+                share,
+                net
         );
     }
 }

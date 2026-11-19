@@ -128,6 +128,8 @@
       const datesText = (trip.startDate || trip.endDate)
         ? `${trip.startDate ? window.formatDate(trip.startDate) : ''} ${trip.endDate ? `– ${window.formatDate(trip.endDate)}` : ''}`
         : 'Dates not set';
+      const paidNum = Number(trip.paidUpfront != null ? trip.paidUpfront : trip.totalPaid) || 0;
+      const shareNum = Number(trip.shareCost != null ? trip.shareCost : trip.totalShare) || 0;
 
       return `
         <article class="trip-card ${isCompleted ? 'trip-settled' : ''}" data-trip-id="${trip.id}">
@@ -157,6 +159,16 @@
             <div class="trip-card-meta-row">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
               <span>${trip.memberCount} active member${trip.memberCount === 1 ? '' : 's'}</span>
+            </div>
+          </div>
+          <div class="trip-card-balances">
+            <div class="balance-item-col">
+              <span class="balance-item-label">Paid Upfront</span>
+              <strong class="balance-item-val" style="color:var(--primary);">${window.money.format(paidNum)}</strong>
+            </div>
+            <div class="balance-item-col">
+              <span class="balance-item-label">Share Cost</span>
+              <strong class="balance-item-val">${window.money.format(shareNum)}</strong>
             </div>
           </div>
           <div class="trip-card-footer">

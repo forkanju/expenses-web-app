@@ -1,5 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 
 // Test implementation replicating app.js DateRangeUtils & FinanceAnalytics
 const DateRangeUtils = {
@@ -373,5 +375,68 @@ describe('Linear Interpolation & Bounded Zero Baseline Mathematical Invariant', 
         assert.ok(interpY >= padTop - 1e-9, `Interpolated y (${interpY}) must never exceed top line (${padTop})`);
       }
     }
+  });
+});
+
+describe('Date Filter Preset Configuration & DOM Order', () => {
+  test('index.html places "this-month" as first preset button with "active" class', () => {
+    const htmlPath = path.resolve(process.cwd(), 'src/main/resources/static/index.html');
+    const html = fs.readFileSync(htmlPath, 'utf8');
+
+    // Extract quickDatePresets section
+    const match = html.match(/<div class="quick-presets" id="quickDatePresets"[^>]*>([\s\S]*?)<\/div>/);
+    assert.ok(match, 'quickDatePresets element must exist in index.html');
+
+    const inner = match[1];
+    const buttonMatches = [...inner.matchAll(/<button[^>]*data-range="([^"]+)"[^>]*>([^<]+)<\/button>/g)];
+    assert.ok(buttonMatches.length >= 4, 'Should have at least 4 preset buttons');
+
+    // First button must be 'this-month' (sobar age / left e)
+    const firstButton = buttonMatches[0];
+    assert.equal(firstButton[1], 'this-month', 'First preset button must be "this-month"');
+    assert.match(firstButton[0], /class="[^"]*\bactive\b[^"]*"/, 'First preset button ("this-month") must have "active" class');
+
+    // Check all preset types and ensure 'this-month' is at index 0
+    const ranges = buttonMatches.map(m => m[1]);
+    assert.equal(ranges[0], 'this-month');
+    assert.ok(ranges.includes('all'), '"all" button must still exist');
+  });
+
+  test('app.js configures default preset to "this-month" on startup', () => {
+    const appJsPath = path.resolve(process.cwd(), 'src/main/resources/static/app.js');
+    const appJs = fs.readFileSync(appJsPath, 'utf8');
+
+    assert.ok(
+      appJs.includes("applyDateFilterPreset('this-month')"),
+      'app.js must call applyDateFilterPreset("this-month") on initialization'
+    );
+  });
+});
+
+describe('Trip Card Financial Summary Display (Paid Upfront and Share Cost)', () => {
+  test('trip.js renders Paid Upfront and Share Cost in renderTripsGrid', () => {
+    const tripJsPath = path.resolve(process.cwd(), 'src/main/resources/static/trip.js');
+    const tripJs = fs.readFileSync(tripJsPath, 'utf8');
+
+    assert.ok(
+      tripJs.includes('trip-card-balances'),
+      'trip.js must render .trip-card-balances container in trip cards'
+    );
+    assert.ok(
+      tripJs.includes('Paid Upfront'),
+      'trip.js must render "Paid Upfront" label'
+    );
+    assert.ok(
+      tripJs.includes('Share Cost'),
+      'trip.js must render "Share Cost" label'
+    );
+    assert.ok(
+      tripJs.includes('trip.paidUpfront') || tripJs.includes('trip.totalPaid'),
+      'trip.js must use trip.paidUpfront or trip.totalPaid'
+    );
+    assert.ok(
+      tripJs.includes('trip.shareCost') || tripJs.includes('trip.totalShare'),
+      'trip.js must use trip.shareCost or trip.totalShare'
+    );
   });
 });

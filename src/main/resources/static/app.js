@@ -1210,6 +1210,9 @@ function applyDateFilterPreset(range) {
   });
 }
 
+// Default date range preset: This Month
+applyDateFilterPreset('this-month');
+
 // Filters
 for (const filter of [categoryFilter, fromFilter, toFilter]) {
   filter.addEventListener('change', () => {
@@ -1658,6 +1661,8 @@ checkAuth().then(authenticated => {
       }
     })();
     switchModule(initialModule, false);
+
+    applyDateFilterPreset('this-month');
 
     Promise.all([loadCategories(), loadExpenses()]).catch(showLoadError);
   }

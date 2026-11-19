@@ -3,6 +3,7 @@ package com.forkan.expenses.trip.dto;
 import com.forkan.expenses.trip.enums.TripMemberRole;
 import com.forkan.expenses.trip.enums.TripStatus;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -20,6 +21,9 @@ public record TripResponse(
         LocalDateTime updatedAt,
         long memberCount,
         boolean isOwner,
-        TripMemberRole userRole
+        TripMemberRole userRole,
+        BigDecimal paidUpfront,
+        BigDecimal shareCost,
+        BigDecimal netBalance
 ) {
 }
