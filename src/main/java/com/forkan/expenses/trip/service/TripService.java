@@ -4,15 +4,19 @@ import com.forkan.expenses.trip.dto.TripCreateRequest;
 import com.forkan.expenses.trip.dto.TripResponse;
 import com.forkan.expenses.trip.dto.TripUpdateRequest;
 import com.forkan.expenses.trip.entity.Trip;
+import com.forkan.expenses.trip.entity.TripExpense;
 import com.forkan.expenses.trip.entity.TripMember;
 import com.forkan.expenses.trip.enums.TripMemberRole;
 import com.forkan.expenses.trip.enums.TripMemberStatus;
 import com.forkan.expenses.trip.enums.TripStatus;
 import com.forkan.expenses.trip.exception.TripValidationException;
+import com.forkan.expenses.trip.repository.TripCategoryRepository;
 import com.forkan.expenses.trip.repository.TripExpenseRepository;
 import com.forkan.expenses.trip.repository.TripExpenseSplitRepository;
+import com.forkan.expenses.trip.repository.TripInvitationRepository;
 import com.forkan.expenses.trip.repository.TripMemberRepository;
 import com.forkan.expenses.trip.repository.TripRepository;
+import com.forkan.expenses.trip.repository.TripSettlementPaymentRepository;
 import com.forkan.expenses.user.User;
 import com.forkan.expenses.user.UserRepository;
 import org.springframework.stereotype.Service;
@@ -33,6 +37,9 @@ public class TripService {
     private final TripMemberRepository memberRepository;
     private final TripExpenseRepository expenseRepository;
     private final TripExpenseSplitRepository splitRepository;
+    private final TripSettlementPaymentRepository settlementPaymentRepository;
+    private final TripInvitationRepository invitationRepository;
+    private final TripCategoryRepository categoryRepository;
     private final TripCategoryService categoryService;
     private final TripSecurityService securityService;
     private final UserRepository userRepository;
@@ -41,6 +48,9 @@ public class TripService {
                        TripMemberRepository memberRepository,
                        TripExpenseRepository expenseRepository,
                        TripExpenseSplitRepository splitRepository,
+                       TripSettlementPaymentRepository settlementPaymentRepository,
+                       TripInvitationRepository invitationRepository,
+                       TripCategoryRepository categoryRepository,
                        TripCategoryService categoryService,
                        TripSecurityService securityService,
                        UserRepository userRepository) {
@@ -48,6 +58,9 @@ public class TripService {
         this.memberRepository = memberRepository;
         this.expenseRepository = expenseRepository;
         this.splitRepository = splitRepository;
+        this.settlementPaymentRepository = settlementPaymentRepository;
+        this.invitationRepository = invitationRepository;
+        this.categoryRepository = categoryRepository;
         this.categoryService = categoryService;
         this.securityService = securityService;
         this.userRepository = userRepository;
@@ -158,6 +171,36 @@ public class TripService {
         trip.cancel();
         Trip saved = tripRepository.save(trip);
         return toResponse(saved, currentUserId);
+    }
+
+    @Transactional
+    public void deleteTrip(Long tripId, Long currentUserId) {
+        securityService.requireOwner(tripId, currentUserId);
+        Trip trip = securityService.getTripOrThrow(tripId);
+
+        // 1. Delete all expense splits for expenses in this trip
+        List<TripExpense> expenses = expenseRepository.findByTripIdOrderByExpenseDateDescCreatedAtDesc(tripId);
+        for (TripExpense expense : expenses) {
+            splitRepository.deleteByTripExpenseId(expense.getId());
+        }
+
+        // 2. Delete all expenses
+        expenseRepository.deleteAll(expenses);
+
+        // 3. Delete settlement payments
+        settlementPaymentRepository.deleteAll(settlementPaymentRepository.findByTripIdOrderByPaymentDateDescCreatedAtDesc(tripId));
+
+        // 4. Delete invitations
+        invitationRepository.deleteAll(invitationRepository.findByTripIdOrderByCreatedAtDesc(tripId));
+
+        // 5. Delete custom categories
+        categoryRepository.deleteAll(categoryRepository.findByTripIdOrderByNameAsc(tripId));
+
+        // 6. Delete members
+        memberRepository.deleteAll(memberRepository.findByTripIdOrderByCreatedAtAsc(tripId));
+
+        // 7. Delete trip entity
+        tripRepository.delete(trip);
     }
 
     private void validateTripDates(java.time.LocalDate startDate, java.time.LocalDate endDate) {

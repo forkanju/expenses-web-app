@@ -334,4 +334,40 @@ class TripIntegrationTests {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value(containsString("recorded expenses")));
     }
+
+    @Test
+    void testDeleteTripByOwnerAndOutsiderForbidden() throws Exception {
+        Trip trip = tripRepository.save(new Trip("Delete Test Trip", "Trip to be deleted", "Chittagong",
+                LocalDate.now(), LocalDate.now().plusDays(2), alice.getId(), "BDT"));
+
+        TripMember aliceM = memberRepository.save(new TripMember(trip.getId(), alice.getId(), "Alice", alice.getEmail(), null,
+                TripMemberRole.OWNER, TripMemberStatus.ACTIVE));
+        TripMember bobM = memberRepository.save(new TripMember(trip.getId(), bob.getId(), "Bob", bob.getEmail(), null,
+                TripMemberRole.MEMBER, TripMemberStatus.ACTIVE));
+
+        TripCategory cat = categoryRepository.save(new TripCategory(trip.getId(), "Transport"));
+        TripExpense exp = expenseRepository.save(new TripExpense(
+                trip.getId(), aliceM.getId(), alice.getId(), "Bus", new BigDecimal("100.00"), cat.getId(), null, LocalDate.now(), SplitType.EQUAL
+        ));
+        splitRepository.save(new TripExpenseSplit(exp.getId(), aliceM.getId(), new BigDecimal("50.00")));
+        splitRepository.save(new TripExpenseSplit(exp.getId(), bobM.getId(), new BigDecimal("50.00")));
+
+        // Bob (non-owner) tries to delete trip -> 403 Forbidden
+        mockMvc.perform(delete("/api/trips/" + trip.getId())
+                        .with(user("sub-bob"))
+                        .with(csrf()))
+                .andExpect(status().isForbidden());
+
+        // Alice (owner) deletes trip -> 204 No Content
+        mockMvc.perform(delete("/api/trips/" + trip.getId())
+                        .with(user("sub-alice"))
+                        .with(csrf()))
+                .andExpect(status().isNoContent());
+
+        // Verify trip and children are completely deleted
+        org.junit.jupiter.api.Assertions.assertTrue(tripRepository.findById(trip.getId()).isEmpty());
+        org.junit.jupiter.api.Assertions.assertTrue(expenseRepository.findByTripIdOrderByExpenseDateDescCreatedAtDesc(trip.getId()).isEmpty());
+        org.junit.jupiter.api.Assertions.assertTrue(memberRepository.findByTripIdOrderByCreatedAtAsc(trip.getId()).isEmpty());
+        org.junit.jupiter.api.Assertions.assertTrue(categoryRepository.findByTripIdOrderByNameAsc(trip.getId()).isEmpty());
+    }
 }

@@ -1431,10 +1431,14 @@ function switchModule(moduleName, saveState = true) {
     }
   }
 
-  // 7. Persist in localStorage
+  // 7. Persist in localStorage (keep default on expenses so initial load never auto-switches to trips)
   if (saveState) {
     try {
-      localStorage.setItem('finance_hub_module', moduleName);
+      if (moduleName === 'expenses') {
+        localStorage.setItem('finance_hub_module', 'expenses');
+      } else {
+        localStorage.removeItem('finance_hub_module');
+      }
     } catch (e) {}
   }
 }
@@ -1648,17 +1652,18 @@ document.addEventListener('keydown', event => {
 // Initial Data Load after Auth Verification & Module Restoration
 checkAuth().then(authenticated => {
   if (authenticated) {
-    // Restore saved module from localStorage or URL parameter
+    // Clear any legacy saved module to ensure initial load never automatically switches to Trip Manager
+    try {
+      localStorage.removeItem('finance_hub_module');
+    } catch (e) {}
+
+    // Only switch to trips on startup if explicitly requested via invitation token or hash
     const initialModule = (function () {
       const urlParams = new URLSearchParams(window.location.search);
-      if (urlParams.has('trip_invite') || window.location.hash === '#trips') {
+      if (urlParams.has('trip_invite') || urlParams.has('inviteToken') || window.location.hash === '#trips') {
         return 'trips';
       }
-      try {
-        return localStorage.getItem('finance_hub_module') || 'expenses';
-      } catch (e) {
-        return 'expenses';
-      }
+      return 'expenses';
     })();
     switchModule(initialModule, false);
 

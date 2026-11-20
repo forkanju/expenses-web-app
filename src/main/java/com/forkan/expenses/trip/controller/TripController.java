@@ -59,6 +59,13 @@ public class TripController {
     }
 
     @DeleteMapping("/{tripId}")
+    public ResponseEntity<Void> deleteTrip(@PathVariable Long tripId) {
+        User user = securityService.getCurrentDbUser();
+        tripService.deleteTrip(tripId, user.getId());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{tripId}/cancel")
     public ResponseEntity<TripResponse> cancelTrip(@PathVariable Long tripId) {
         User user = securityService.getCurrentDbUser();
         return ResponseEntity.ok(tripService.cancelOrArchiveTrip(tripId, user.getId()));

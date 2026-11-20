@@ -134,22 +134,24 @@
       return `
         <article class="trip-card ${isCompleted ? 'trip-settled' : ''}" data-trip-id="${trip.id}">
           <div class="trip-card-header">
-            <h3 class="trip-card-title">${window.escapeHtml(trip.name)}</h3>
-            <div class="trip-card-tags">
-              ${isCompleted
-                ? '<span class="status-pill status-completed"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> COMPLETED</span><span class="status-pill status-settled"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> ALL SETTLED</span>'
-                : `<span class="status-pill ${statusClass}">${trip.status}</span>`
-              }
-              ${isOwner ? '<span class="status-pill role-pill">OWNER</span>' : '<span class="status-pill role-pill">MEMBER</span>'}
+            <div class="trip-card-top-bar">
+              <div class="trip-card-status-group">
+                ${isCompleted
+                  ? '<span class="status-pill status-completed"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> COMPLETED</span><span class="status-pill status-settled"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> ALL SETTLED</span>'
+                  : `<span class="status-pill ${statusClass}">${trip.status}</span>`
+                }
+              </div>
+              <span class="status-pill role-pill">${isOwner ? 'OWNER' : 'MEMBER'}</span>
             </div>
+            <h3 class="trip-card-title" title="${window.escapeHtml(trip.name)}">${window.escapeHtml(trip.name)}</h3>
+            ${trip.destination ? `
+              <div class="trip-card-dest-row">
+                <span class="destination-pill" title="${window.escapeHtml(trip.destination)}">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                  <span class="destination-pill-text">${window.escapeHtml(trip.destination)}</span>
+                </span>
+              </div>` : ''}
           </div>
-          ${trip.destination ? `
-            <div style="margin-bottom: 8px;">
-              <span class="destination-pill">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                ${window.escapeHtml(trip.destination)}
-              </span>
-            </div>` : ''}
           <p class="trip-card-desc">${window.escapeHtml(trip.description || 'No description provided.')}</p>
           <div class="trip-card-meta">
             <div class="trip-card-meta-row">
@@ -173,9 +175,17 @@
           </div>
           <div class="trip-card-footer">
             <span class="currency-tag">${window.escapeHtml(trip.currencyCode || 'BDT')}</span>
-            <button type="button" class="trip-open-btn" data-action="open-trip" data-trip-id="${trip.id}">
-              Open Workspace &rarr;
-            </button>
+            <div class="trip-card-footer-actions">
+              ${isOwner ? `
+                <button type="button" class="trip-card-action-btn delete-trip-btn" data-action="delete-trip" data-trip-id="${trip.id}" data-trip-name="${window.escapeHtml(trip.name)}" title="Delete Trip">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                  <span>Delete</span>
+                </button>
+              ` : ''}
+              <button type="button" class="trip-open-btn" data-action="open-trip" data-trip-id="${trip.id}">
+                Open Workspace &rarr;
+              </button>
+            </div>
           </div>
         </article>
       `;
@@ -219,6 +229,8 @@
     if (settledBadge) settledBadge.style.display = 'none';
     if (settledBanner) settledBanner.style.display = 'none';
     if (toggleStatusBtn) toggleStatusBtn.style.display = 'none';
+    const deleteTripBtn = document.querySelector('#openDeleteTripBtn');
+    if (deleteTripBtn) deleteTripBtn.style.display = 'none';
     if (openAddExpenseBtn) openAddExpenseBtn.disabled = true;
     if (openRecordSettlementBtn) openRecordSettlementBtn.disabled = true;
 
@@ -446,6 +458,11 @@
       } else {
         toggleStatusBtn.style.display = 'none';
       }
+    }
+
+    const deleteTripBtn = document.querySelector('#openDeleteTripBtn');
+    if (deleteTripBtn) {
+      deleteTripBtn.style.display = trip.isOwner ? 'inline-flex' : 'none';
     }
 
     // Read-only safeguards if trip is completed / settled
@@ -1164,6 +1181,8 @@
     const openRecordSettlementBtn = document.querySelector('#openRecordSettlementBtn');
     const openEditTripBtn = document.querySelector('#openEditTripBtn');
     const toggleStatusBtn = document.querySelector('#toggleTripStatusBtn');
+    const openDeleteTripBtn = document.querySelector('#openDeleteTripBtn');
+    const deleteTripFromModalBtn = document.querySelector('#deleteTripFromModalBtn');
 
     if (openCreateBtn) openCreateBtn.addEventListener('click', () => showModalSafe(document.querySelector('#createTripDialog')));
     if (emptyStateCreateBtn) emptyStateCreateBtn.addEventListener('click', () => showModalSafe(document.querySelector('#createTripDialog')));
@@ -1173,12 +1192,36 @@
     if (openRecordSettlementBtn) openRecordSettlementBtn.addEventListener('click', () => openRecordSettlementModal());
     if (openEditTripBtn) openEditTripBtn.addEventListener('click', openEditTripModal);
     if (toggleStatusBtn) toggleStatusBtn.addEventListener('click', handleToggleTripStatus);
+    if (openDeleteTripBtn) {
+      openDeleteTripBtn.addEventListener('click', () => {
+        if (!state.activeTrip) return;
+        handleDeleteTrip(state.activeTripId, state.activeTrip.name, true);
+      });
+    }
+    if (deleteTripFromModalBtn) {
+      deleteTripFromModalBtn.addEventListener('click', () => {
+        if (!state.activeTrip) return;
+        closeModalSafe(document.querySelector('#editTripDialog'));
+        handleDeleteTrip(state.activeTripId, state.activeTrip.name, true);
+      });
+    }
 
-    // Trips List Click (Delegation for Open Workspace)
+    // Trips List Click (Delegation for Open Workspace & Delete Trip)
     const tripsGrid = document.querySelector('#tripsGrid');
     if (tripsGrid) {
       tripsGrid.addEventListener('click', event => {
-        const target = event.target.closest('[data-trip-id]');
+        const deleteBtn = event.target.closest('[data-action="delete-trip"]');
+        if (deleteBtn) {
+          event.stopPropagation();
+          const tripId = Number(deleteBtn.dataset.tripId);
+          const tripName = deleteBtn.dataset.tripName || 'this trip';
+          handleDeleteTrip(tripId, tripName);
+          return;
+        }
+
+        const openBtn = event.target.closest('[data-action="open-trip"]');
+        const card = event.target.closest('.trip-card');
+        const target = openBtn || card;
         if (!target) return;
         const tripId = target.dataset.tripId;
         if (tripId) openTrip(Number(tripId));
@@ -1782,6 +1825,7 @@
     const endInput = document.querySelector('#editTripEndDateInput');
     const currInput = document.querySelector('#editTripCurrencyInput');
     const descInput = document.querySelector('#editTripDescriptionInput');
+    const deleteModalBtn = document.querySelector('#deleteTripFromModalBtn');
 
     if (idInput) idInput.value = trip.id;
     if (nameInput) nameInput.value = trip.name;
@@ -1790,8 +1834,29 @@
     if (endInput) endInput.value = trip.endDate || '';
     if (currInput) currInput.value = trip.currencyCode || 'BDT';
     if (descInput) descInput.value = trip.description || '';
+    if (deleteModalBtn) {
+      deleteModalBtn.style.display = trip.isOwner ? 'inline-flex' : 'none';
+    }
 
     showModalSafe(dialog);
+  }
+
+  async function handleDeleteTrip(tripId, tripName, fromWorkspace = false) {
+    const confirmed = window.confirm(`Are you sure you want to permanently delete "${tripName}"?\n\nThis will remove all expenses, member allocations, and recorded settlement payments in this trip. This action cannot be undone.`);
+    if (!confirmed) return;
+
+    try {
+      const res = await window.apiFetch(`/api/trips/${tripId}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(await window.errorMessage(res, 'Could not delete trip.'));
+      window.showToast('Trip Deleted', `"${tripName}" was permanently deleted.`, 'success');
+
+      if (fromWorkspace || state.activeTripId === tripId) {
+        backToTripsList();
+      }
+      await loadTrips();
+    } catch (err) {
+      window.showToast('Delete Failed', err.message, 'error');
+    }
   }
 
   async function handleToggleTripStatus() {

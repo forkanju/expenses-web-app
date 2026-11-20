@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=29">
+  <link rel="stylesheet" href="/styles.css?v=33">
 </head>
 <body>
   <!-- Floating Toast Notifications Container -->
@@ -327,7 +327,7 @@
               <input type="hidden" id="expenseTitle" name="title">
 
               <div class="form-group">
-                <label for="expenseCategory">Category *</label>
+                <label for="expenseCategory">Category<span class="required-star">*</span></label>
                 <div class="category-select-row">
                   <select id="expenseCategory" name="category" required>
                     <option value="">Select category</option>
@@ -340,7 +340,7 @@
 
               <div class="two-columns">
                 <div class="form-group">
-                  <label for="expenseAmount">Amount (BDT) *</label>
+                  <label for="expenseAmount">Amount (BDT)<span class="required-star">*</span></label>
                   <div class="input-with-prefix">
                     <span class="currency-prefix">৳</span>
                     <input id="expenseAmount" name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required>
@@ -348,7 +348,7 @@
                 </div>
 
                 <div class="form-group">
-                  <label for="expenseDate">Date *</label>
+                  <label for="expenseDate">Date<span class="required-star">*</span></label>
                   <input id="expenseDate" name="expenseDate" type="date" required>
                 </div>
               </div>
@@ -497,6 +497,10 @@
             </button>
             <button type="button" class="trip-action-btn" id="toggleTripStatusBtn" title="Complete or Reopen Trip">
               <span id="toggleTripStatusText">Complete Trip</span>
+            </button>
+            <button type="button" class="trip-action-btn danger-action" id="openDeleteTripBtn" title="Permanently delete this trip" style="display: none;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+              <span>Delete Trip</span>
             </button>
           </div>
         </div>
@@ -763,7 +767,7 @@
       </div>
       <form id="categoryForm" class="category-form">
         <div class="form-group">
-          <label for="categoryName">Category Name *</label>
+          <label for="categoryName">Category Name<span class="required-star">*</span></label>
           <input id="categoryName" name="name" placeholder="e.g. Groceries, Utilities" required maxlength="50">
         </div>
         <div class="dialog-actions">
@@ -792,7 +796,7 @@
         <input type="hidden" id="editExpenseTitle" name="title">
 
         <div class="form-group">
-          <label for="editExpenseCategory">Category *</label>
+          <label for="editExpenseCategory">Category<span class="required-star">*</span></label>
           <select id="editExpenseCategory" name="category" required>
             <option value="">Select category</option>
           </select>
@@ -800,7 +804,7 @@
 
         <div class="two-columns">
           <div class="form-group">
-            <label for="editExpenseAmount">Amount (BDT) *</label>
+            <label for="editExpenseAmount">Amount (BDT)<span class="required-star">*</span></label>
             <div class="input-with-prefix">
               <span class="currency-prefix">৳</span>
               <input id="editExpenseAmount" name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required>
@@ -808,7 +812,7 @@
           </div>
 
           <div class="form-group">
-            <label for="editExpenseDate">Date *</label>
+            <label for="editExpenseDate">Date<span class="required-star">*</span></label>
             <input id="editExpenseDate" name="expenseDate" type="date" required>
           </div>
         </div>
@@ -845,7 +849,7 @@
       </div>
       <form id="createTripForm">
         <div class="form-group">
-          <label for="tripNameInput">Trip Name *</label>
+          <label for="tripNameInput">Trip Name<span class="required-star">*</span></label>
           <input id="tripNameInput" name="name" placeholder="e.g. Cox's Bazar Tour" required maxlength="100">
         </div>
         <div class="form-group">
@@ -896,7 +900,7 @@
       <form id="editTripForm">
         <input type="hidden" id="editTripId" name="id">
         <div class="form-group">
-          <label for="editTripNameInput">Trip Name *</label>
+          <label for="editTripNameInput">Trip Name<span class="required-star">*</span></label>
           <input id="editTripNameInput" name="name" placeholder="e.g. Cox's Bazar Tour" required maxlength="100">
         </div>
         <div class="form-group">
@@ -923,9 +927,15 @@
             <input id="editTripDescriptionInput" name="description" placeholder="Short description or trip notes" maxlength="500">
           </div>
         </div>
-        <div class="dialog-actions">
-          <button type="button" class="cancel-button" id="cancelEditTripDialog">Cancel</button>
-          <button type="submit" class="submit-button">Save Changes</button>
+        <div class="dialog-actions dialog-actions-split">
+          <button type="button" class="danger-button-outline" id="deleteTripFromModalBtn" title="Permanently delete this trip">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+            <span>Delete Trip</span>
+          </button>
+          <div class="dialog-actions-right">
+            <button type="button" class="cancel-button" id="cancelEditTripDialog">Cancel</button>
+            <button type="submit" class="submit-button">Save Changes</button>
+          </div>
         </div>
         <p class="message" id="editTripMessage" role="status"></p>
       </form>
@@ -949,14 +959,14 @@
 
         <div class="two-columns">
           <div class="form-group">
-            <label for="tripExpenseAmount">Amount (BDT) *</label>
+            <label for="tripExpenseAmount">Amount (BDT)<span class="required-star">*</span></label>
             <div class="input-with-prefix">
               <span class="currency-prefix">৳</span>
               <input id="tripExpenseAmount" name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required>
             </div>
           </div>
           <div class="form-group">
-            <label for="tripExpenseCategory">Category *</label>
+            <label for="tripExpenseCategory">Category<span class="required-star">*</span></label>
             <div class="category-select-row">
               <select id="tripExpenseCategory" name="categoryId" required>
                 <option value="">Select category</option>
@@ -974,13 +984,13 @@
             <input id="tripExpenseTitle" name="title" placeholder="e.g. Seafood Dinner, Hotel Room 204" maxlength="150">
           </div>
           <div class="form-group">
-            <label for="tripExpenseDate">Expense Date *</label>
+            <label for="tripExpenseDate">Expense Date<span class="required-star">*</span></label>
             <input id="tripExpenseDate" name="expenseDate" type="date" required>
           </div>
         </div>
 
         <div class="form-group">
-          <label for="tripExpensePaidBy">Paid By (Who actually paid up-front?) *</label>
+          <label for="tripExpensePaidBy">Paid By (Upfront Payer)<span class="required-star">*</span></label>
           <select id="tripExpensePaidBy" name="paidByMemberId" required></select>
         </div>
 
@@ -1002,7 +1012,7 @@
         <!-- Shared With: The Critical Flexible Selection UI -->
         <div class="form-group shared-with-section">
           <div class="shared-with-header">
-            <label>Shared With (Select participants sharing this cost) *</label>
+            <label>Shared With (Participants)<span class="required-star">*</span></label>
             <div class="participant-selection-actions">
               <button type="button" class="btn-text-action" id="selectAllParticipantsBtn">Select All</button>
               <span class="action-divider">|</span>
@@ -1067,12 +1077,12 @@
       <div id="panelAddMember" class="sub-tab-panel" style="display: none;">
         <form id="addDirectMemberForm">
           <div class="form-group">
-            <label for="directMemberName">Display Name *</label>
+            <label for="directMemberName">Display Name<span class="required-star">*</span></label>
             <input id="directMemberName" name="displayName" placeholder="e.g. Rahim, Karim" required maxlength="100">
           </div>
           <div class="two-columns">
             <div class="form-group">
-              <label for="directMemberBudget">Target Budget (BDT) <span class="label-optional">(optional)</span></label>
+              <label for="directMemberBudget">Target Budget <span class="label-optional">(optional)</span></label>
               <div class="input-with-prefix">
                 <span class="currency-prefix">৳</span>
                 <input id="directMemberBudget" name="targetBudget" type="number" min="0.00" step="0.01" placeholder="0.00">
@@ -1130,7 +1140,7 @@
       <form id="editMemberBudgetForm">
         <input type="hidden" id="editBudgetId" name="memberId">
         <div class="form-group">
-          <label for="editBudgetValue">Target Budget (BDT) <span class="label-optional">(optional)</span></label>
+          <label for="editBudgetValue">Target Budget <span class="label-optional">(optional)</span></label>
           <div class="input-with-prefix">
             <span class="currency-prefix">৳</span>
             <input id="editBudgetValue" name="targetBudget" type="number" min="0.00" step="0.01" placeholder="0.00">
@@ -1161,25 +1171,25 @@
       <form id="recordSettlementForm">
         <div class="two-columns">
           <div class="form-group">
-            <label for="settlementPayerSelect">Payer (Who sent money?) *</label>
+            <label for="settlementPayerSelect">Payer (Sender)<span class="required-star">*</span></label>
             <select id="settlementPayerSelect" name="payerMemberId" required></select>
           </div>
           <div class="form-group">
-            <label for="settlementReceiverSelect">Receiver (Who received money?) *</label>
+            <label for="settlementReceiverSelect">Receiver (Recipient)<span class="required-star">*</span></label>
             <select id="settlementReceiverSelect" name="receiverMemberId" required></select>
           </div>
         </div>
 
         <div class="two-columns">
           <div class="form-group">
-            <label for="settlementAmountInput">Amount (BDT) *</label>
+            <label for="settlementAmountInput">Amount (BDT)<span class="required-star">*</span></label>
             <div class="input-with-prefix">
               <span class="currency-prefix">৳</span>
               <input id="settlementAmountInput" name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required>
             </div>
           </div>
           <div class="form-group">
-            <label for="settlementDateInput">Payment Date *</label>
+            <label for="settlementDateInput">Payment Date<span class="required-star">*</span></label>
             <input id="settlementDateInput" name="paymentDate" type="date" required>
           </div>
         </div>
@@ -1206,7 +1216,7 @@
       </div>
       <form id="tripCategoryForm">
         <div class="form-group">
-          <label for="tripCategoryNameInput">Category Name *</label>
+          <label for="tripCategoryNameInput">Category Name<span class="required-star">*</span></label>
           <input id="tripCategoryNameInput" name="name" placeholder="e.g. Sightseeing, Souvenirs" required maxlength="50">
         </div>
         <div class="dialog-actions">
@@ -1243,7 +1253,7 @@
     </div>
   </dialog>
 
-  <script src="/app.js?v=29"></script>
-  <script src="/trip.js?v=29"></script>
+  <script src="/app.js?v=33"></script>
+  <script src="/trip.js?v=33"></script>
 </body>
 </html>
