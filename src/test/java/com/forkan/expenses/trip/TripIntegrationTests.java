@@ -113,7 +113,8 @@ class TripIntegrationTests {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("Cox's Bazar Tour"))
                 .andExpect(jsonPath("$.isOwner").value(true))
-                .andExpect(jsonPath("$.memberCount").value(1));
+                .andExpect(jsonPath("$.memberCount").value(1))
+                .andExpect(jsonPath("$.totalCost").value(0.00));
 
         Trip trip = tripRepository.findAll().get(0);
         Long tripId = trip.getId();
@@ -212,6 +213,12 @@ class TripIntegrationTests {
                 .andExpect(jsonPath("$.splits", hasSize(1)))
                 .andExpect(jsonPath("$.splits[0].memberDisplayName").value("Charlie"))
                 .andExpect(jsonPath("$.splits[0].shareAmount").value(1500.00));
+
+        // Verify Trip response includes totalCost = 2700.00
+        mockMvc.perform(get("/api/trips/" + tripId)
+                        .with(user("sub-alice")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalCost").value(2700.00));
 
         // 6. Verify Settlement Summary:
         // Total Expenses = 1200 + 1500 = 2700

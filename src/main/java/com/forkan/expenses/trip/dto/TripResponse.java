@@ -22,6 +22,7 @@ public record TripResponse(
         long memberCount,
         boolean isOwner,
         TripMemberRole userRole,
+        BigDecimal totalCost,
         BigDecimal paidUpfront,
         BigDecimal shareCost,
         BigDecimal netBalance

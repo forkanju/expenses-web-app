@@ -130,6 +130,7 @@
         : 'Dates not set';
       const paidNum = Number(trip.paidUpfront != null ? trip.paidUpfront : trip.totalPaid) || 0;
       const shareNum = Number(trip.shareCost != null ? trip.shareCost : trip.totalShare) || 0;
+      const totalCostNum = Number(trip.totalCost != null ? trip.totalCost : trip.totalExpenseAmount) || 0;
 
       return `
         <article class="trip-card ${isCompleted ? 'trip-settled' : ''}" data-trip-id="${trip.id}">
@@ -165,12 +166,16 @@
           </div>
           <div class="trip-card-balances">
             <div class="balance-item-col">
+              <span class="balance-item-label">Total Cost</span>
+              <strong class="balance-item-val" title="${window.money.format(totalCostNum)}">${window.money.format(totalCostNum)}</strong>
+            </div>
+            <div class="balance-item-col">
               <span class="balance-item-label">Paid Upfront</span>
-              <strong class="balance-item-val" style="color:var(--primary);">${window.money.format(paidNum)}</strong>
+              <strong class="balance-item-val" style="color:var(--primary);" title="${window.money.format(paidNum)}">${window.money.format(paidNum)}</strong>
             </div>
             <div class="balance-item-col">
               <span class="balance-item-label">Share Cost</span>
-              <strong class="balance-item-val">${window.money.format(shareNum)}</strong>
+              <strong class="balance-item-val" title="${window.money.format(shareNum)}">${window.money.format(shareNum)}</strong>
             </div>
           </div>
           <div class="trip-card-footer">

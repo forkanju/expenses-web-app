@@ -413,8 +413,8 @@ describe('Date Filter Preset Configuration & DOM Order', () => {
   });
 });
 
-describe('Trip Card Financial Summary Display (Paid Upfront and Share Cost)', () => {
-  test('trip.js renders Paid Upfront and Share Cost in renderTripsGrid', () => {
+describe('Trip Card Financial Summary Display (Total Cost, Paid Upfront and Share Cost)', () => {
+  test('trip.js renders Total Cost, Paid Upfront and Share Cost in renderTripsGrid', () => {
     const tripJsPath = path.resolve(process.cwd(), 'src/main/resources/static/trip.js');
     const tripJs = fs.readFileSync(tripJsPath, 'utf8');
 
@@ -423,12 +423,20 @@ describe('Trip Card Financial Summary Display (Paid Upfront and Share Cost)', ()
       'trip.js must render .trip-card-balances container in trip cards'
     );
     assert.ok(
+      tripJs.includes('Total Cost'),
+      'trip.js must render "Total Cost" label'
+    );
+    assert.ok(
       tripJs.includes('Paid Upfront'),
       'trip.js must render "Paid Upfront" label'
     );
     assert.ok(
       tripJs.includes('Share Cost'),
       'trip.js must render "Share Cost" label'
+    );
+    assert.ok(
+      tripJs.includes('trip.totalCost') || tripJs.includes('totalCostNum'),
+      'trip.js must use trip.totalCost'
     );
     assert.ok(
       tripJs.includes('trip.paidUpfront') || tripJs.includes('trip.totalPaid'),

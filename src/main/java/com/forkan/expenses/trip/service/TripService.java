@@ -238,6 +238,12 @@ public class TripService {
             net = paid.subtract(share).setScale(2, RoundingMode.HALF_UP);
         }
 
+        BigDecimal totalCost = ZERO;
+        BigDecimal tc = expenseRepository.sumAmountByTripId(trip.getId());
+        if (tc != null) {
+            totalCost = tc.setScale(2, RoundingMode.HALF_UP);
+        }
+
         return new TripResponse(
                 trip.getId(),
                 trip.getName(),
@@ -253,6 +259,7 @@ public class TripService {
                 memberCount,
                 isOwner,
                 userRole,
+                totalCost,
                 paid,
                 share,
                 net
