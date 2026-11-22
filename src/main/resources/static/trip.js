@@ -858,26 +858,36 @@
       } else {
         recList.innerHTML = recs.map(r => `
           <div class="recommendation-card">
-            <div class="rec-flow-row">
-              <div class="rec-member-box payer-box">
-                ${renderAvatarHtml(r.payerPictureUrl, r.payerMemberName, '')}
-                <div>
-                  <strong style="display:block; font-size:0.9rem;">${window.escapeHtml(r.payerMemberName)}</strong>
-                  <span style="font-size:0.74rem; color:var(--danger); font-weight:700;">OWES</span>
+            <div class="rec-card-flow">
+              <div class="rec-party rec-payer-side">
+                <div class="rec-party-main">
+                  ${renderAvatarHtml(r.payerPictureUrl, r.payerMemberName, 'avatar-sm')}
+                  <div class="rec-party-text">
+                    <span class="rec-party-name" title="${window.escapeHtml(r.payerMemberName)}">${window.escapeHtml(r.payerMemberName)}</span>
+                    <span class="rec-party-role">Sender</span>
+                  </div>
                 </div>
+                <span class="rec-badge rec-badge-owes">OWES</span>
               </div>
 
-              <div class="rec-arrow-box">
-                <span class="rec-amount-pill">${window.money.format(r.amount)}</span>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              <div class="rec-flow-divider">
+                <div class="rec-divider-line"></div>
+                <div class="rec-amount-pill">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+                  <span>${window.money.format(r.amount)}</span>
+                </div>
+                <div class="rec-divider-line"></div>
               </div>
 
-              <div class="rec-member-box receiver-box">
-                <div style="text-align:right;">
-                  <strong style="display:block; font-size:0.9rem;">${window.escapeHtml(r.receiverMemberName)}</strong>
-                  <span style="font-size:0.74rem; color:#065f46; font-weight:700;">RECEIVES</span>
+              <div class="rec-party rec-receiver-side">
+                <div class="rec-party-main">
+                  ${renderAvatarHtml(r.receiverPictureUrl, r.receiverMemberName, 'avatar-sm')}
+                  <div class="rec-party-text">
+                    <span class="rec-party-name" title="${window.escapeHtml(r.receiverMemberName)}">${window.escapeHtml(r.receiverMemberName)}</span>
+                    <span class="rec-party-role">Recipient</span>
+                  </div>
                 </div>
-                ${renderAvatarHtml(r.receiverPictureUrl, r.receiverMemberName, '')}
+                <span class="rec-badge rec-badge-receives">RECEIVES</span>
               </div>
             </div>
 
@@ -885,7 +895,7 @@
                     data-payer-id="${r.payerMemberId}"
                     data-receiver-id="${r.receiverMemberId}"
                     data-amount="${r.amount}">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
               <span>Record Payment of ${window.money.format(r.amount)}</span>
             </button>
           </div>

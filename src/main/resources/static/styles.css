@@ -3404,6 +3404,33 @@ dialog::backdrop {
   font-size: 0.95rem;
 }
 
+.member-avatar-wrap.avatar-sm {
+  width: 36px;
+  height: 36px;
+}
+
+.member-avatar-wrap.avatar-sm .member-initials-avatar {
+  font-size: 0.82rem;
+}
+
+.member-avatar-wrap.avatar-mini {
+  width: 28px;
+  height: 28px;
+}
+
+.member-avatar-wrap.avatar-mini .member-initials-avatar {
+  font-size: 0.72rem;
+}
+
+.member-avatar-wrap.avatar-tiny {
+  width: 22px;
+  height: 22px;
+}
+
+.member-avatar-wrap.avatar-tiny .member-initials-avatar {
+  font-size: 0.65rem;
+}
+
 .member-header-info {
   flex: 1;
   min-width: 0;
@@ -3738,67 +3765,144 @@ dialog::backdrop {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.rec-flow-row {
+.recommendation-card:hover {
+  border-color: var(--primary-border);
+  box-shadow: var(--shadow-sm);
+}
+
+.rec-card-flow {
+  background: var(--surface-alt);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rec-party {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
 }
 
-.rec-member-box {
+.rec-party-main {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  min-width: 0;
   flex: 1;
 }
 
-.rec-member-box.payer-box {
-  color: var(--danger-hover);
-}
-
-.rec-member-box.receiver-box {
-  color: #065f46;
-  justify-content: flex-end;
-}
-
-.rec-arrow-box {
+.rec-party-text {
+  min-width: 0;
+  flex: 1;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 2px;
+  gap: 1px;
+}
+
+.rec-party-name {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+  line-height: 1.3;
+}
+
+.rec-party-role {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.rec-badge {
+  font-size: 0.7rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
   flex-shrink: 0;
+  text-transform: uppercase;
+}
+
+.rec-badge-owes {
+  background: var(--danger-light);
+  color: var(--danger-hover);
+  border: 1px solid var(--danger-border);
+}
+
+.rec-badge-receives {
+  background: var(--success-light);
+  color: var(--success-hover);
+  border: 1px solid var(--success-border);
+}
+
+.rec-flow-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 3px 0;
+}
+
+.rec-divider-line {
+  flex: 1;
+  height: 1px;
+  background: var(--border);
 }
 
 .rec-amount-pill {
-  font-size: 0.92rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
   font-weight: 800;
   color: var(--primary);
   background: var(--primary-light);
   border: 1px solid var(--primary-border);
-  padding: 2px 8px;
+  padding: 3px 12px;
   border-radius: var(--radius-pill);
+  flex-shrink: 0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.rec-amount-pill svg {
+  color: var(--primary);
+  flex-shrink: 0;
 }
 
 .rec-settle-btn {
   background: var(--primary);
   color: #ffffff;
   border: none;
-  padding: 8px 12px;
+  padding: 10px 14px;
   border-radius: var(--radius-md);
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: all 0.15s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
+  width: 100%;
 }
 
 .rec-settle-btn:hover {
   background: var(--primary-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px -1px var(--focus-ring);
+}
+
+.rec-settle-btn:active {
+  transform: translateY(0);
 }
 
 /* Data Table */
@@ -4434,21 +4538,6 @@ dialog::backdrop {
     width: 100%;
     border-top: 1px dashed var(--border-subtle);
     padding-top: 8px;
-  }
-
-  .rec-flow-row {
-    flex-direction: column;
-    gap: 8px;
-    text-align: center;
-  }
-
-  .rec-member-box {
-    justify-content: center;
-    width: 100%;
-  }
-
-  .rec-member-box.receiver-box {
-    justify-content: center;
   }
 
   dialog[open], dialog.large-dialog[open] {
