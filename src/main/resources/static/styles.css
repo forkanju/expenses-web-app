@@ -2822,6 +2822,19 @@ dialog::backdrop {
   box-shadow: 0 1px 3px rgba(5, 150, 105, 0.25);
 }
 
+.status-pill.status-unsettled,
+.status-pill.status-outstanding {
+  background: #f8fafc;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+.status-pill.status-partially-settled {
+  background: #fffbeb;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
 .trip-card.trip-settled {
   border-color: #10b981;
   background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%);
@@ -3719,7 +3732,8 @@ dialog::backdrop {
   color: #92400e;
 }
 
-.settlement-banner.status-outstanding {
+.settlement-banner.status-outstanding,
+.settlement-banner.status-unsettled {
   background: #eff6ff;
   border-color: #bfdbfe;
   color: #1e40af;

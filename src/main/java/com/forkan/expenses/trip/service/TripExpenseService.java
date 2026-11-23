@@ -83,19 +83,31 @@ public class TripExpenseService {
                 .filter(m -> m.getTripId().equals(tripId))
                 .orElseThrow(() -> new TripMemberNotFoundException("Payer member not found in this trip"));
 
+        boolean isOwner = securityService.isTripOwner(trip, currentUserId);
+        if (!isOwner) {
+            TripMember currentMember = memberRepository.findByTripIdAndUserIdAndStatus(tripId, currentUserId, TripMemberStatus.ACTIVE)
+                    .orElseThrow(() -> new TripAccessDeniedException("Active member profile not found for this trip"));
+            if (!payer.getId().equals(currentMember.getId())) {
+                throw new TripAccessDeniedException("Trip members can only insert expenses paid by themselves");
+            }
+        }
+
         // Validate category belongs to this trip
         TripCategory category = categoryService.getCategoryOrThrow(tripId, request.categoryId());
 
-        // Validate participants and calculate splits
+        // Validate participants and calculate splits (default to all active members if not specified)
         List<TripMember> activeMembers = memberRepository.findByTripIdAndStatus(tripId, TripMemberStatus.ACTIVE);
         BigDecimal normalizedAmount = request.amount().setScale(2, RoundingMode.HALF_UP);
+        List<Long> participants = (request.participantMemberIds() != null && !request.participantMemberIds().isEmpty())
+                ? request.participantMemberIds()
+                : activeMembers.stream().map(TripMember::getId).toList();
 
         // Pre-validate splits
         splitService.calculateSplits(
                 null,
                 normalizedAmount,
                 request.splitType(),
-                request.participantMemberIds(),
+                participants,
                 request.customSplits(),
                 activeMembers
         );
@@ -119,7 +131,7 @@ public class TripExpenseService {
                 savedExpense.getId(),
                 normalizedAmount,
                 request.splitType(),
-                request.participantMemberIds(),
+                participants,
                 request.customSplits(),
                 activeMembers
         );
@@ -143,10 +155,12 @@ public class TripExpenseService {
                 .orElseThrow(() -> new TripExpenseNotFoundException("Expense not found with id: " + expenseId));
 
         boolean isOwner = securityService.isTripOwner(trip, currentUserId);
-        boolean isCreator = expense.getCreatedByUserId().equals(currentUserId);
+        TripMember currentMember = memberRepository.findByTripIdAndUserIdAndStatus(tripId, currentUserId, TripMemberStatus.ACTIVE).orElse(null);
+        boolean isSelfExpense = expense.getCreatedByUserId().equals(currentUserId)
+                || (currentMember != null && expense.getPaidByMemberId().equals(currentMember.getId()));
 
-        if (!isOwner && !isCreator) {
-            throw new TripAccessDeniedException("You can only edit expenses you created or you must be a trip owner");
+        if (!isOwner && !isSelfExpense) {
+            throw new TripAccessDeniedException("You can only edit your own expenses or you must be a trip owner");
         }
 
         if (request.amount() == null || request.amount().compareTo(BigDecimal.ZERO) <= 0) {
@@ -156,6 +170,10 @@ public class TripExpenseService {
         TripMember payer = memberRepository.findById(request.paidByMemberId())
                 .filter(m -> m.getTripId().equals(tripId))
                 .orElseThrow(() -> new TripMemberNotFoundException("Payer member not found in this trip"));
+
+        if (!isOwner && currentMember != null && !payer.getId().equals(currentMember.getId())) {
+            throw new TripAccessDeniedException("Trip members can only record expenses paid by themselves");
+        }
 
         TripCategory category = categoryService.getCategoryOrThrow(tripId, request.categoryId());
 
@@ -206,10 +224,12 @@ public class TripExpenseService {
                 .orElseThrow(() -> new TripExpenseNotFoundException("Expense not found with id: " + expenseId));
 
         boolean isOwner = securityService.isTripOwner(trip, currentUserId);
-        boolean isCreator = expense.getCreatedByUserId().equals(currentUserId);
+        TripMember currentMember = memberRepository.findByTripIdAndUserIdAndStatus(tripId, currentUserId, TripMemberStatus.ACTIVE).orElse(null);
+        boolean isSelfExpense = expense.getCreatedByUserId().equals(currentUserId)
+                || (currentMember != null && expense.getPaidByMemberId().equals(currentMember.getId()));
 
-        if (!isOwner && !isCreator) {
-            throw new TripAccessDeniedException("You can only delete expenses you created or you must be a trip owner");
+        if (!isOwner && !isSelfExpense) {
+            throw new TripAccessDeniedException("You can only delete your own expenses or you must be a trip owner");
         }
 
         splitRepository.deleteByTripExpenseId(expense.getId());
@@ -268,6 +288,7 @@ public class TripExpenseService {
                                                             Long currentUserId) {
         Long tripId = trip.getId();
         boolean isOwner = securityService.isTripOwner(trip, currentUserId);
+        TripMember currentMember = memberRepository.findByTripIdAndUserIdAndStatus(tripId, currentUserId, TripMemberStatus.ACTIVE).orElse(null);
 
         // Fetch supporting maps
         Map<Long, TripMember> memberMap = memberRepository.findByTripIdOrderByCreatedAtAsc(tripId).stream()
@@ -294,8 +315,11 @@ public class TripExpenseService {
             User creatorUser = userMap.get(e.getCreatedByUserId());
             TripCategory category = categoryMap.get(e.getCategoryId());
 
-            boolean canEdit = !trip.isCompleted() && (isOwner || e.getCreatedByUserId().equals(currentUserId));
-            boolean canDelete = !trip.isCompleted() && (isOwner || e.getCreatedByUserId().equals(currentUserId));
+            boolean isSelfExpense = e.getCreatedByUserId().equals(currentUserId)
+                    || (currentMember != null && e.getPaidByMemberId().equals(currentMember.getId()));
+
+            boolean canEdit = !trip.isCompleted() && (isOwner || isSelfExpense);
+            boolean canDelete = !trip.isCompleted() && (isOwner || isSelfExpense);
 
             List<TripExpenseSplit> expenseSplits = splitsByExpense.getOrDefault(e.getId(), List.of());
             List<TripExpenseSplitResponse> splitResponses = new ArrayList<>();

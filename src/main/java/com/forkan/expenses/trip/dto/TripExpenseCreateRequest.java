@@ -33,7 +33,6 @@ public record TripExpenseCreateRequest(
         @NotNull(message = "Split type is required")
         SplitType splitType,
 
-        @NotEmpty(message = "At least one participant must be selected for sharing")
         List<Long> participantMemberIds,
 
         List<ExpenseSplitItem> customSplits

@@ -917,6 +917,11 @@
           netColor = '#991b1b';
         }
 
+        const displayStatus = (b.settlementStatus === 'OUTSTANDING' || b.settlementStatus === 'UNSETTLED')
+          ? 'UNSETTLED'
+          : b.settlementStatus;
+        const statusClass = displayStatus.toLowerCase().replace('_', '-');
+
         return `
           <tr>
             <td>
@@ -929,10 +934,8 @@
             <td>${b.targetBudget != null ? window.money.format(b.targetBudget) : '—'}</td>
             <td style="color:var(--primary); font-weight:700;">${window.money.format(b.totalPaid)}</td>
             <td>${window.money.format(b.totalShare)}</td>
-            <td>${window.money.format(b.paymentsMade)}</td>
-            <td>${window.money.format(b.paymentsReceived)}</td>
             <td><strong style="color:${netColor}; font-size:0.95rem;">${netPrefix}${window.money.format(netNum)}</strong></td>
-            <td><span class="status-pill status-${b.settlementStatus.toLowerCase().replace('_', '-')}">${b.settlementStatus}</span></td>
+            <td><span class="status-pill status-${statusClass}">${displayStatus}</span></td>
           </tr>
         `;
       }).join('');
@@ -985,6 +988,9 @@
     form.reset();
     if (msg) msg.textContent = '';
 
+    const isOwner = state.activeTrip && state.activeTrip.isOwner;
+    const currentMember = state.activeMembers.find(m => m.isCurrentUser);
+
     // Populate Categories
     if (catSelect) {
       catSelect.innerHTML = '<option value="">Select category</option>' +
@@ -993,9 +999,19 @@
 
     // Populate Payer Select
     if (paidBySelect) {
-      paidBySelect.innerHTML = state.activeMembers.map(m =>
-        `<option value="${m.id}">${window.escapeHtml(m.displayName)}</option>`
-      ).join('');
+      if (!isOwner && currentMember) {
+        paidBySelect.innerHTML = `<option value="${currentMember.id}">${window.escapeHtml(currentMember.displayName)} (You)</option>`;
+        paidBySelect.value = currentMember.id;
+        paidBySelect.disabled = true;
+      } else {
+        paidBySelect.disabled = false;
+        paidBySelect.innerHTML = state.activeMembers.map(m =>
+          `<option value="${m.id}">${window.escapeHtml(m.displayName)}${m.isCurrentUser ? ' (You)' : ''}</option>`
+        ).join('');
+        if (currentMember) {
+          paidBySelect.value = currentMember.id;
+        }
+      }
     }
 
     if (dateInput) {
@@ -1022,7 +1038,19 @@
         if (titleInput) titleInput.value = exp.title || '';
         if (catSelect) catSelect.value = exp.categoryId;
         if (dateInput) dateInput.value = exp.expenseDate;
-        if (paidBySelect) paidBySelect.value = exp.paidByMemberId;
+        if (paidBySelect) {
+          if (!isOwner && currentMember) {
+            paidBySelect.innerHTML = `<option value="${currentMember.id}">${window.escapeHtml(currentMember.displayName)} (You)</option>`;
+            paidBySelect.value = currentMember.id;
+            paidBySelect.disabled = true;
+          } else {
+            paidBySelect.disabled = false;
+            paidBySelect.innerHTML = state.activeMembers.map(m =>
+              `<option value="${m.id}">${window.escapeHtml(m.displayName)}${m.isCurrentUser ? ' (You)' : ''}</option>`
+            ).join('');
+            paidBySelect.value = exp.paidByMemberId;
+          }
+        }
         if (noteInput) noteInput.value = exp.note || '';
 
         // Restore saved participants
@@ -1398,8 +1426,12 @@
         }
 
         const formData = new FormData(tripExpenseForm);
+        const paidByMemberId = (paidBySelect && paidBySelect.value)
+          ? Number(paidBySelect.value)
+          : Number(formData.get('paidByMemberId'));
+
         const payload = {
-          paidByMemberId: Number(formData.get('paidByMemberId')),
+          paidByMemberId,
           title: (formData.get('title') || '').trim() || null,
           amount: Number(formData.get('amount')),
           categoryId: Number(formData.get('categoryId')),

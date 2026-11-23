@@ -525,4 +525,182 @@ class TripIntegrationTests {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.title").value("Dinner"));
     }
+
+    @Test
+    @DisplayName("Expense Permissions: Owner can edit/delete any expense, member can only insert/edit/delete own expenses, others are read-only")
+    void testExpensePermissionsForOwnerAndMember() throws Exception {
+        Trip trip = tripRepository.save(new Trip("Permissions Trip", "Test", "Sylhet", LocalDate.now(), LocalDate.now().plusDays(2), alice.getId(), "BDT"));
+        TripCategory cat = categoryRepository.save(new TripCategory(trip.getId(), "Food"));
+        TripMember aliceM = memberRepository.save(new TripMember(trip.getId(), alice.getId(), "Alice", "alice@example.com", BigDecimal.ZERO, TripMemberRole.OWNER, TripMemberStatus.ACTIVE));
+        TripMember bobM = memberRepository.save(new TripMember(trip.getId(), bob.getId(), "Bob", "bob@example.com", BigDecimal.ZERO, TripMemberRole.MEMBER, TripMemberStatus.ACTIVE));
+
+        // 1. Non-owner (Bob) attempts to insert expense paid by Alice -> 403 Forbidden
+        String bobTriesAliceExpense = String.format("""
+                {
+                    "paidByMemberId": %d,
+                    "title": "Unauthorized Expense",
+                    "amount": 200.00,
+                    "categoryId": %d,
+                    "expenseDate": "%s",
+                    "splitType": "EQUAL",
+                    "participantMemberIds": [%d, %d]
+                }
+                """, aliceM.getId(), cat.getId(), LocalDate.now(), aliceM.getId(), bobM.getId());
+
+        mockMvc.perform(post("/api/trips/" + trip.getId() + "/expenses")
+                        .with(user("sub-bob"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(bobTriesAliceExpense))
+                .andExpect(status().isForbidden());
+
+        // 2. Non-owner (Bob) inserts expense paid by Bob -> 201 Created
+        String bobOwnExpense = String.format("""
+                {
+                    "paidByMemberId": %d,
+                    "title": "Bob Lunch",
+                    "amount": 200.00,
+                    "categoryId": %d,
+                    "expenseDate": "%s",
+                    "splitType": "EQUAL",
+                    "participantMemberIds": [%d, %d]
+                }
+                """, bobM.getId(), cat.getId(), LocalDate.now(), aliceM.getId(), bobM.getId());
+
+        String bobExpResult = mockMvc.perform(post("/api/trips/" + trip.getId() + "/expenses")
+                        .with(user("sub-bob"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(bobOwnExpense))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        Long bobExpId = ((Number) com.jayway.jsonpath.JsonPath.read(bobExpResult, "$.id")).longValue();
+
+        // 3. Owner (Alice) creates an expense paid by Alice
+        String aliceOwnExpense = String.format("""
+                {
+                    "paidByMemberId": %d,
+                    "title": "Alice Snacks",
+                    "amount": 100.00,
+                    "categoryId": %d,
+                    "expenseDate": "%s",
+                    "splitType": "EQUAL",
+                    "participantMemberIds": [%d, %d]
+                }
+                """, aliceM.getId(), cat.getId(), LocalDate.now(), aliceM.getId(), bobM.getId());
+
+        String aliceExpResult = mockMvc.perform(post("/api/trips/" + trip.getId() + "/expenses")
+                        .with(user("sub-alice"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(aliceOwnExpense))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        Long aliceExpId = ((Number) com.jayway.jsonpath.JsonPath.read(aliceExpResult, "$.id")).longValue();
+
+        // 4. Verify read-only flags for Bob:
+        // On Alice's expense -> canEdit: false, canDelete: false (read only)
+        // On Bob's expense -> canEdit: true, canDelete: true
+        mockMvc.perform(get("/api/trips/" + trip.getId() + "/expenses")
+                        .with(user("sub-bob")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == " + aliceExpId + ")].canEdit").value(false))
+                .andExpect(jsonPath("$[?(@.id == " + aliceExpId + ")].canDelete").value(false))
+                .andExpect(jsonPath("$[?(@.id == " + bobExpId + ")].canEdit").value(true))
+                .andExpect(jsonPath("$[?(@.id == " + bobExpId + ")].canDelete").value(true));
+
+        // 5. Verify flags for Owner (Alice):
+        // On both expenses -> canEdit: true, canDelete: true
+        mockMvc.perform(get("/api/trips/" + trip.getId() + "/expenses")
+                        .with(user("sub-alice")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == " + aliceExpId + ")].canEdit").value(true))
+                .andExpect(jsonPath("$[?(@.id == " + aliceExpId + ")].canDelete").value(true))
+                .andExpect(jsonPath("$[?(@.id == " + bobExpId + ")].canEdit").value(true))
+                .andExpect(jsonPath("$[?(@.id == " + bobExpId + ")].canDelete").value(true));
+
+        // 6. Bob tries to edit Alice's expense -> 403 Forbidden
+        String editAliceExp = String.format("""
+                {
+                    "paidByMemberId": %d,
+                    "title": "Hacked Alice Title",
+                    "amount": 150.00,
+                    "categoryId": %d,
+                    "expenseDate": "%s",
+                    "splitType": "EQUAL",
+                    "participantMemberIds": [%d, %d]
+                }
+                """, aliceM.getId(), cat.getId(), LocalDate.now(), aliceM.getId(), bobM.getId());
+
+        mockMvc.perform(put("/api/trips/" + trip.getId() + "/expenses/" + aliceExpId)
+                        .with(user("sub-bob"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(editAliceExp))
+                .andExpect(status().isForbidden());
+
+        // 7. Bob tries to delete Alice's expense -> 403 Forbidden
+        mockMvc.perform(delete("/api/trips/" + trip.getId() + "/expenses/" + aliceExpId)
+                        .with(user("sub-bob"))
+                        .with(csrf()))
+                .andExpect(status().isForbidden());
+
+        // 8. Owner (Alice) CAN edit Bob's expense -> 200 OK
+        String aliceEditsBobExp = String.format("""
+                {
+                    "paidByMemberId": %d,
+                    "title": "Bob Lunch (Owner Approved)",
+                    "amount": 220.00,
+                    "categoryId": %d,
+                    "expenseDate": "%s",
+                    "splitType": "EQUAL",
+                    "participantMemberIds": [%d, %d]
+                }
+                """, bobM.getId(), cat.getId(), LocalDate.now(), aliceM.getId(), bobM.getId());
+
+        mockMvc.perform(put("/api/trips/" + trip.getId() + "/expenses/" + bobExpId)
+                        .with(user("sub-alice"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(aliceEditsBobExp))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Bob Lunch (Owner Approved)"))
+                .andExpect(jsonPath("$.amount").value(220.00));
+
+        // 9. Owner (Alice) CAN delete Bob's expense -> 204 No Content
+        mockMvc.perform(delete("/api/trips/" + trip.getId() + "/expenses/" + bobExpId)
+                        .with(user("sub-alice"))
+                        .with(csrf()))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("Default select all active members when participantMemberIds is omitted")
+    void testDefaultSharedAllMembersWhenParticipantsOmitted() throws Exception {
+        Trip trip = tripRepository.save(new Trip("Default Split Trip", "Test", "Dhaka", LocalDate.now(), LocalDate.now().plusDays(1), alice.getId(), "BDT"));
+        TripCategory cat = categoryRepository.save(new TripCategory(trip.getId(), "General"));
+        TripMember aliceM = memberRepository.save(new TripMember(trip.getId(), alice.getId(), "Alice", "alice@example.com", BigDecimal.ZERO, TripMemberRole.OWNER, TripMemberStatus.ACTIVE));
+        TripMember bobM = memberRepository.save(new TripMember(trip.getId(), bob.getId(), "Bob", "bob@example.com", BigDecimal.ZERO, TripMemberRole.MEMBER, TripMemberStatus.ACTIVE));
+
+        String jsonWithoutParticipants = String.format("""
+                {
+                    "paidByMemberId": %d,
+                    "title": "Group Dinner",
+                    "amount": 1000.00,
+                    "categoryId": %d,
+                    "expenseDate": "%s",
+                    "splitType": "EQUAL"
+                }
+                """, aliceM.getId(), cat.getId(), LocalDate.now());
+
+        mockMvc.perform(post("/api/trips/" + trip.getId() + "/expenses")
+                        .with(user("sub-alice"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonWithoutParticipants))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.splits", hasSize(2)))
+                .andExpect(jsonPath("$.splits[0].shareAmount").value(500.00))
+                .andExpect(jsonPath("$.splits[1].shareAmount").value(500.00));
+    }
 }

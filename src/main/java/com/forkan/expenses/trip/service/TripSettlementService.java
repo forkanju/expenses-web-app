@@ -124,7 +124,7 @@ public class TripSettlementService {
             } else if (pMade.compareTo(ZERO) > 0 || pRecv.compareTo(ZERO) > 0) {
                 statusStr = "PARTIALLY_SETTLED";
             } else {
-                statusStr = "OUTSTANDING";
+                statusStr = "UNSETTLED";
             }
 
             User user = member.getUserId() != null ? userMap.get(member.getUserId()) : null;
