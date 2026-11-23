@@ -180,12 +180,16 @@ public class TripExpenseService {
         List<TripMember> activeMembers = memberRepository.findByTripIdAndStatus(tripId, TripMemberStatus.ACTIVE);
         BigDecimal normalizedAmount = request.amount().setScale(2, RoundingMode.HALF_UP);
 
+        List<Long> participantIds = (request.participantMemberIds() == null || request.participantMemberIds().isEmpty())
+                ? activeMembers.stream().map(TripMember::getId).toList()
+                : request.participantMemberIds();
+
         // Calculate new splits
         List<TripExpenseSplit> newSplits = splitService.calculateSplits(
                 expense.getId(),
                 normalizedAmount,
                 request.splitType(),
-                request.participantMemberIds(),
+                participantIds,
                 request.customSplits(),
                 activeMembers
         );

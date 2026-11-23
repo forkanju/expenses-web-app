@@ -75,11 +75,12 @@
 
   function closeModalSafe(dialog) {
     if (!dialog) return;
-    if (typeof dialog.close === 'function' && dialog.open) {
-      dialog.close();
-    } else {
-      dialog.removeAttribute('open');
-    }
+    try {
+      if (typeof dialog.close === 'function') {
+        dialog.close();
+      }
+    } catch (_) {}
+    dialog.removeAttribute('open');
     dialog.classList.remove('dialog-fallback-open');
   }
 
@@ -1417,54 +1418,63 @@
     if (tripExpenseForm) {
       tripExpenseForm.addEventListener('submit', async event => {
         event.preventDefault();
+        const dialog = document.querySelector('#tripExpenseDialog');
         const msg = document.querySelector('#tripExpenseMessage');
+        const paidBySelect = document.querySelector('#tripExpensePaidBy');
         if (msg) msg.textContent = '';
 
-        if (state.selectedMemberIds.size === 0) {
-          if (msg) msg.textContent = 'At least one participant must be selected.';
-          return;
-        }
-
-        const formData = new FormData(tripExpenseForm);
-        const paidByMemberId = (paidBySelect && paidBySelect.value)
-          ? Number(paidBySelect.value)
-          : Number(formData.get('paidByMemberId'));
-
-        const payload = {
-          paidByMemberId,
-          title: (formData.get('title') || '').trim() || null,
-          amount: Number(formData.get('amount')),
-          categoryId: Number(formData.get('categoryId')),
-          note: (formData.get('note') || '').trim() || null,
-          expenseDate: formData.get('expenseDate'),
-          splitType: state.splitType,
-          participantMemberIds: Array.from(state.selectedMemberIds)
-        };
-
-        if (state.splitType === 'CUSTOM_AMOUNT') {
-          payload.customSplits = payload.participantMemberIds.map(mId => ({
-            memberId: mId,
-            shareAmount: Number(state.customSplitMap.get(mId)) || 0
-          }));
-        }
-
-        const isEdit = state.expenseDialogMode === 'edit' && state.editingExpenseId;
-        const url = isEdit
-          ? `/api/trips/${state.activeTripId}/expenses/${state.editingExpenseId}`
-          : `/api/trips/${state.activeTripId}/expenses`;
-        const method = isEdit ? 'PUT' : 'POST';
-
         try {
+          if (!state.selectedMemberIds || state.selectedMemberIds.size === 0) {
+            if (msg) msg.textContent = 'At least one participant must be selected.';
+            return;
+          }
+
+          const formData = new FormData(tripExpenseForm);
+          const paidByMemberId = (paidBySelect && paidBySelect.value)
+            ? Number(paidBySelect.value)
+            : Number(formData.get('paidByMemberId'));
+
+          if (!paidByMemberId || isNaN(paidByMemberId)) {
+            if (msg) msg.textContent = 'Payer member is required.';
+            return;
+          }
+
+          const payload = {
+            paidByMemberId,
+            title: (formData.get('title') || '').trim() || null,
+            amount: Number(formData.get('amount')),
+            categoryId: Number(formData.get('categoryId')),
+            note: (formData.get('note') || '').trim() || null,
+            expenseDate: formData.get('expenseDate'),
+            splitType: state.splitType || 'EQUAL',
+            participantMemberIds: Array.from(state.selectedMemberIds)
+          };
+
+          if (state.splitType === 'CUSTOM_AMOUNT') {
+            payload.customSplits = payload.participantMemberIds.map(mId => ({
+              memberId: mId,
+              shareAmount: Number(state.customSplitMap.get(mId)) || 0
+            }));
+          }
+
+          const isEdit = state.expenseDialogMode === 'edit' && state.editingExpenseId;
+          const url = isEdit
+            ? `/api/trips/${state.activeTripId}/expenses/${state.editingExpenseId}`
+            : `/api/trips/${state.activeTripId}/expenses`;
+          const method = isEdit ? 'PUT' : 'POST';
+
           const res = await window.apiFetch(url, {
             method,
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
           });
           if (!res.ok) throw new Error(await window.errorMessage(res, 'Could not save expense.'));
-          closeModalSafe(document.querySelector('#tripExpenseDialog'));
-          window.showToast('Expense Saved', 'Transaction and split allocations recorded.', 'success');
+
+          closeModalSafe(dialog);
+          window.showToast(isEdit ? 'Expense Updated' : 'Expense Saved', 'Transaction and split allocations recorded.', 'success');
           await refreshActiveTrip();
         } catch (err) {
+          console.error('Failed to save trip expense:', err);
           if (msg) msg.textContent = err.message;
           window.showToast('Error', err.message, 'error');
         }
