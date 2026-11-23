@@ -220,13 +220,6 @@ public class TripSettlementService {
 
         TripSettlementPayment saved = paymentRepository.save(payment);
 
-        // Auto-complete trip if all member balances are settled
-        TripSettlementSummaryResponse summaryAfterPayment = getSettlementSummary(tripId, currentUserId);
-        if (summaryAfterPayment.status() == SettlementStatus.SETTLED && trip.getStatus() == TripStatus.ACTIVE) {
-            trip.markCompleted();
-            tripRepository.save(trip);
-        }
-
         User payerUser = payer.getUserId() != null ? userRepository.findById(payer.getUserId()).orElse(null) : null;
         User receiverUser = receiver.getUserId() != null ? userRepository.findById(receiver.getUserId()).orElse(null) : null;
 

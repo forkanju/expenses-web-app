@@ -399,7 +399,7 @@
     const isSettled = (state.activeSettlements && (state.activeSettlements.status === 'SETTLED' || state.activeSettlements.overallStatus === 'SETTLED') && state.activeExpenses && state.activeExpenses.length > 0)
       || (state.activeSummary && state.activeSummary.settlementSummary && (state.activeSummary.settlementSummary.status === 'SETTLED' || state.activeSummary.settlementSummary.overallStatus === 'SETTLED') && Number(state.activeSummary.totalExpenseCount || 0) > 0);
 
-    const isCompleted = trip.status === 'COMPLETED' || isSettled;
+    const isCompleted = trip.status === 'COMPLETED';
 
     if (statusBadge) {
       if (isCompleted) {
@@ -470,14 +470,14 @@
       deleteTripBtn.style.display = trip.isOwner ? 'inline-flex' : 'none';
     }
 
-    // Read-only safeguards if trip is completed / settled
+    // Read-only safeguards if trip is completed
     if (openAddExpenseBtn) {
       openAddExpenseBtn.disabled = isCompleted;
-      openAddExpenseBtn.title = isCompleted ? 'Trip is completed / all balances settled (Reopen to add more expenses)' : 'Add new expense';
+      openAddExpenseBtn.title = isCompleted ? 'Trip is completed (Reopen to add more expenses)' : 'Add new expense';
     }
     if (openRecordSettlementBtn) {
-      openRecordSettlementBtn.disabled = isCompleted;
-      openRecordSettlementBtn.title = isCompleted ? 'All member accounts are settled' : 'Record payment';
+      openRecordSettlementBtn.disabled = isCompleted || isSettled;
+      openRecordSettlementBtn.title = isCompleted ? 'Trip is completed (Read-only)' : (isSettled ? 'All member accounts are settled' : 'Record payment');
     }
   }
 
@@ -1895,8 +1895,13 @@
     try {
       const res = await window.apiFetch(`/api/trips/${trip.id}/${actionName}`, { method: 'POST' });
       if (!res.ok) throw new Error(await window.errorMessage(res, `Could not ${actionName} trip.`));
+      const updated = await res.json();
+      state.activeTrip = updated;
       window.showToast('Status Updated', isCompleted ? 'Trip reopened.' : 'Trip marked completed.', 'success');
       await refreshActiveTrip();
+      if (typeof loadTrips === 'function') {
+        loadTrips();
+      }
     } catch (err) {
       window.showToast('Error', err.message, 'error');
     }

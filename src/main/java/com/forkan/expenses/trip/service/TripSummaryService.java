@@ -144,15 +144,6 @@ public class TripSummaryService {
         // Settlement summary
         TripSettlementSummaryResponse settlementSummary = settlementService.getSettlementSummary(tripId, currentUserId);
 
-        TripStatus currentStatus = trip.getStatus();
-        if (settlementSummary.status() == SettlementStatus.SETTLED
-                && totalExpenseCount > 0
-                && currentStatus == TripStatus.ACTIVE) {
-            trip.markCompleted();
-            tripRepository.save(trip);
-            currentStatus = TripStatus.COMPLETED;
-        }
-
         return new TripSummaryResponse(
                 tripId,
                 trip.getName(),
@@ -161,7 +152,7 @@ public class TripSummaryService {
                 trip.getStartDate(),
                 trip.getEndDate(),
                 trip.getCurrencyCode(),
-                currentStatus,
+                trip.getStatus(),
                 memberResponses.size(),
                 totalExpenseAmount,
                 totalExpenseCount,

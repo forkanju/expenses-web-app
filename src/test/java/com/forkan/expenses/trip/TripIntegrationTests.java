@@ -8,6 +8,7 @@ import com.forkan.expenses.trip.entity.TripMember;
 import com.forkan.expenses.trip.enums.SplitType;
 import com.forkan.expenses.trip.enums.TripMemberRole;
 import com.forkan.expenses.trip.enums.TripMemberStatus;
+import com.forkan.expenses.trip.enums.TripStatus;
 import com.forkan.expenses.trip.repository.TripCategoryRepository;
 import com.forkan.expenses.trip.repository.TripExpenseRepository;
 import com.forkan.expenses.trip.repository.TripExpenseSplitRepository;
@@ -455,5 +456,73 @@ class TripIntegrationTests {
                 .andExpect(jsonPath("$.splits", hasSize(2)))
                 .andExpect(jsonPath("$.splits[0].shareAmount").value(125.00))
                 .andExpect(jsonPath("$.splits[1].shareAmount").value(125.00));
+    }
+
+    @Test
+    @DisplayName("Trip Reopen: Reopening a completed trip persists ACTIVE status and does not revert to COMPLETED")
+    void testMarkCompletedAndReopenTrip() throws Exception {
+        Trip trip = tripRepository.save(new Trip("Reopen Test Trip", "Testing reopen lifecycle", "Dhaka",
+                LocalDate.now(), LocalDate.now().plusDays(1), alice.getId(), "BDT"));
+        TripCategory cat = categoryRepository.save(new TripCategory(trip.getId(), "General"));
+        TripMember aliceM = memberRepository.save(new TripMember(trip.getId(), alice.getId(), "Alice", alice.getEmail(), null,
+                TripMemberRole.OWNER, TripMemberStatus.ACTIVE));
+
+        // Create an expense with Alice as sole participant so balance is settled (net 0)
+        TripExpense exp = expenseRepository.save(new TripExpense(
+                trip.getId(), aliceM.getId(), alice.getId(), "Taxi", new BigDecimal("500.00"), cat.getId(), null, LocalDate.now(), SplitType.EQUAL
+        ));
+        splitRepository.save(new TripExpenseSplit(exp.getId(), aliceM.getId(), new BigDecimal("500.00")));
+
+        // 1. Mark trip completed
+        mockMvc.perform(post("/api/trips/" + trip.getId() + "/complete")
+                        .with(user("sub-alice"))
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("COMPLETED"));
+
+        // Verify status in DB is COMPLETED
+        Trip tripInDb = tripRepository.findById(trip.getId()).orElseThrow();
+        org.junit.jupiter.api.Assertions.assertEquals(TripStatus.COMPLETED, tripInDb.getStatus());
+
+        // 2. Reopen trip
+        mockMvc.perform(post("/api/trips/" + trip.getId() + "/reopen")
+                        .with(user("sub-alice"))
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACTIVE"));
+
+        // 3. Fetch summary -> MUST REMAIN ACTIVE even though balances are settled!
+        mockMvc.perform(get("/api/trips/" + trip.getId() + "/summary")
+                        .with(user("sub-alice")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.settlementSummary.status").value("SETTLED"));
+
+        // 4. Fetch trip -> MUST REMAIN ACTIVE!
+        mockMvc.perform(get("/api/trips/" + trip.getId())
+                        .with(user("sub-alice")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACTIVE"));
+
+        // 5. Adding new expenses MUST be permitted on reopened trip
+        String newExpJson = String.format("""
+                {
+                    "paidByMemberId": %d,
+                    "title": "Dinner",
+                    "amount": 300.00,
+                    "categoryId": %d,
+                    "expenseDate": "%s",
+                    "splitType": "EQUAL",
+                    "participantMemberIds": [%d]
+                }
+                """, aliceM.getId(), cat.getId(), LocalDate.now(), aliceM.getId());
+
+        mockMvc.perform(post("/api/trips/" + trip.getId() + "/expenses")
+                        .with(user("sub-alice"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(newExpJson))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.title").value("Dinner"));
     }
 }
