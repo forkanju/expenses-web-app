@@ -1697,7 +1697,6 @@ textarea {
 .two-columns .form-group {
   display: flex;
   flex-direction: column;
-  height: 100%;
   margin-bottom: 16px;
   min-width: 0;
 }
@@ -1713,7 +1712,7 @@ textarea {
 .two-columns .form-group > .input-with-prefix,
 .two-columns .form-group > .category-select-row,
 .two-columns .form-group > .form-control {
-  margin-top: auto;
+  margin-top: 0;
   width: 100%;
 }
 
