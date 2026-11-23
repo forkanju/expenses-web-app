@@ -18,4 +18,8 @@ public interface TripInvitationRepository extends JpaRepository<TripInvitation, 
     List<TripInvitation> findByTripIdOrderByCreatedAtDesc(Long tripId);
 
     List<TripInvitation> findByInvitedEmailIgnoreCaseAndStatus(String invitedEmail, InvitationStatus status);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query("DELETE FROM TripInvitation i WHERE i.tripMemberId = :tripMemberId")
+    void deleteByTripMemberId(@org.springframework.data.repository.query.Param("tripMemberId") Long tripMemberId);
 }

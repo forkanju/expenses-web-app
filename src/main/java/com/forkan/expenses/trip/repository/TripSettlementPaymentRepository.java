@@ -18,6 +18,10 @@ public interface TripSettlementPaymentRepository extends JpaRepository<TripSettl
 
     boolean existsByTripIdAndReceiverMemberId(Long tripId, Long receiverMemberId);
 
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("DELETE FROM TripSettlementPayment p WHERE p.tripId = :tripId AND (p.payerMemberId = :memberId OR p.receiverMemberId = :memberId)")
+    void deleteByTripIdAndMemberId(@Param("tripId") Long tripId, @Param("memberId") Long memberId);
+
     @Query("SELECT COALESCE(SUM(p.amount), 0) FROM TripSettlementPayment p WHERE p.tripId = :tripId AND p.payerMemberId = :memberId")
     BigDecimal sumPaidByTripIdAndPayerMemberId(@Param("tripId") Long tripId, @Param("memberId") Long memberId);
 

@@ -36,6 +36,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -316,8 +317,8 @@ class TripIntegrationTests {
     }
 
     @Test
-    @DisplayName("Financial Safeguard: Cannot remove member who has recorded expenses")
-    void testCannotRemoveMemberWithFinancialHistory() throws Exception {
+    @DisplayName("Trip Owner can remove member who has recorded expenses")
+    void testRemoveMemberWithFinancialHistory() throws Exception {
         Trip trip = tripRepository.save(new Trip(
                 "Beach Trip", null, null, null, null, alice.getId(), "BDT"
         ));
@@ -334,12 +335,52 @@ class TripIntegrationTests {
         ));
         splitRepository.save(new TripExpenseSplit(exp.getId(), bobM.getId(), new BigDecimal("50.00")));
 
-        // Alice tries to remove Bob -> 409 Conflict
+        // Alice removes Bob -> 204 No Content
         mockMvc.perform(delete("/api/trips/" + trip.getId() + "/members/" + bobM.getId())
                         .with(user("sub-alice"))
                         .with(csrf()))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value(containsString("recorded expenses")));
+                .andExpect(status().isNoContent());
+
+        // Verify Bob is deleted and Bob's expense is cleaned up
+        org.junit.jupiter.api.Assertions.assertTrue(memberRepository.findById(bobM.getId()).isEmpty());
+        org.junit.jupiter.api.Assertions.assertTrue(expenseRepository.findById(exp.getId()).isEmpty());
+        org.junit.jupiter.api.Assertions.assertTrue(splitRepository.findByTripMemberId(bobM.getId()).isEmpty());
+    }
+
+    @Test
+    @DisplayName("Removing member who is part of other expenses' splits rebalances the splits")
+    void testRemoveMemberWhoIsInSplitsRebalancesSplits() throws Exception {
+        Trip trip = tripRepository.save(new Trip(
+                "Cox's Bazar Trip", null, null, null, null, alice.getId(), "BDT"
+        ));
+        TripMember aliceM = memberRepository.save(new TripMember(trip.getId(), alice.getId(), "Alice", alice.getEmail(), null,
+                TripMemberRole.OWNER, TripMemberStatus.ACTIVE));
+        TripMember bobM = memberRepository.save(new TripMember(trip.getId(), bob.getId(), "Bob", bob.getEmail(), null,
+                TripMemberRole.MEMBER, TripMemberStatus.ACTIVE));
+
+        TripCategory cat = categoryRepository.save(new TripCategory(trip.getId(), "Transport"));
+
+        // Alice paid 1550 BDT, shared equally between Alice and Bob (775 each)
+        TripExpense exp = expenseRepository.save(new TripExpense(
+                trip.getId(), aliceM.getId(), alice.getId(), "Train Ticket", new BigDecimal("1550.00"), cat.getId(), null, LocalDate.now(), SplitType.EQUAL
+        ));
+        splitRepository.save(new TripExpenseSplit(exp.getId(), aliceM.getId(), new BigDecimal("775.00")));
+        splitRepository.save(new TripExpenseSplit(exp.getId(), bobM.getId(), new BigDecimal("775.00")));
+
+        // Alice removes Bob -> 204 No Content
+        mockMvc.perform(delete("/api/trips/" + trip.getId() + "/members/" + bobM.getId())
+                        .with(user("sub-alice"))
+                        .with(csrf()))
+                .andExpect(status().isNoContent());
+
+        // Verify Bob is deleted
+        org.junit.jupiter.api.Assertions.assertTrue(memberRepository.findById(bobM.getId()).isEmpty());
+
+        // Verify the remaining split for the expense is rebalanced to Alice for 1550.00
+        List<TripExpenseSplit> splits = splitRepository.findByTripExpenseId(exp.getId());
+        org.junit.jupiter.api.Assertions.assertEquals(1, splits.size());
+        org.junit.jupiter.api.Assertions.assertEquals(aliceM.getId(), splits.get(0).getTripMemberId());
+        org.junit.jupiter.api.Assertions.assertEquals(0, new BigDecimal("1550.00").compareTo(splits.get(0).getShareAmount()));
     }
 
     @Test
@@ -376,5 +417,43 @@ class TripIntegrationTests {
         org.junit.jupiter.api.Assertions.assertTrue(expenseRepository.findByTripIdOrderByExpenseDateDescCreatedAtDesc(trip.getId()).isEmpty());
         org.junit.jupiter.api.Assertions.assertTrue(memberRepository.findByTripIdOrderByCreatedAtAsc(trip.getId()).isEmpty());
         org.junit.jupiter.api.Assertions.assertTrue(categoryRepository.findByTripIdOrderByNameAsc(trip.getId()).isEmpty());
+    }
+
+    @Test
+    @DisplayName("Update Trip Expense: Owner or Creator can update expense details and recalculate splits")
+    void testUpdateTripExpense() throws Exception {
+        Trip trip = tripRepository.save(new Trip("Update Trip", "Test", "Sylhet", LocalDate.now(), LocalDate.now().plusDays(2), alice.getId(), "BDT"));
+        TripCategory cat = categoryRepository.save(new TripCategory(trip.getId(), "Food"));
+        TripMember aliceM = memberRepository.save(new TripMember(trip.getId(), alice.getId(), "Alice", "alice@example.com", BigDecimal.ZERO, TripMemberRole.OWNER, TripMemberStatus.ACTIVE));
+        TripMember bobM = memberRepository.save(new TripMember(trip.getId(), bob.getId(), "Bob", "bob@example.com", BigDecimal.ZERO, TripMemberRole.MEMBER, TripMemberStatus.ACTIVE));
+
+        TripExpense exp = expenseRepository.save(new TripExpense(trip.getId(), aliceM.getId(), alice.getId(), "Lunch", new BigDecimal("100.00"), cat.getId(), "Old note", LocalDate.now(), SplitType.EQUAL));
+        splitRepository.save(new TripExpenseSplit(exp.getId(), aliceM.getId(), new BigDecimal("50.00")));
+        splitRepository.save(new TripExpenseSplit(exp.getId(), bobM.getId(), new BigDecimal("50.00")));
+
+        String updateJson = String.format("""
+                {
+                    "paidByMemberId": %d,
+                    "title": "Dinner Buffet",
+                    "amount": 250.00,
+                    "categoryId": %d,
+                    "note": "Updated note",
+                    "expenseDate": "%s",
+                    "splitType": "EQUAL",
+                    "participantMemberIds": [%d, %d]
+                }
+                """, aliceM.getId(), cat.getId(), LocalDate.now(), aliceM.getId(), bobM.getId());
+
+        mockMvc.perform(put("/api/trips/" + trip.getId() + "/expenses/" + exp.getId())
+                        .with(user("sub-alice"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updateJson))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Dinner Buffet"))
+                .andExpect(jsonPath("$.amount").value(250.00))
+                .andExpect(jsonPath("$.splits", hasSize(2)))
+                .andExpect(jsonPath("$.splits[0].shareAmount").value(125.00))
+                .andExpect(jsonPath("$.splits[1].shareAmount").value(125.00));
     }
 }

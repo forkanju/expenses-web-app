@@ -340,7 +340,7 @@
 
       state.activeTrip = await tripRes.json();
       state.activeSummary = summaryRes.ok ? await summaryRes.json() : null;
-      state.activeMembers = membersRes.ok ? await membersRes.json() : [];
+      state.activeMembers = membersRes.ok ? (await membersRes.json()).filter(m => !m.status || m.status === 'ACTIVE') : [];
       state.activeCategories = categoriesRes.ok ? await categoriesRes.json() : [];
       state.activeExpenses = expensesRes.ok ? await expensesRes.json() : [];
       state.activeSettlements = settlementsRes.ok ? await settlementsRes.json() : null;
@@ -1778,8 +1778,14 @@
     if (!container) return;
 
     const isOwner = state.activeTrip && state.activeTrip.isOwner;
+    const activeList = (state.activeMembers || []).filter(m => !m.status || m.status === 'ACTIVE');
 
-    container.innerHTML = state.activeMembers.map(m => `
+    if (!activeList.length) {
+      container.innerHTML = '<p class="empty" style="padding:10px;">No active members in this trip.</p>';
+      return;
+    }
+
+    container.innerHTML = activeList.map(m => `
       <div class="manage-member-item">
         <div style="display:flex; align-items:center; gap:10px;">
           ${renderAvatarHtml(m.pictureUrl, m.displayName, 'avatar-mini')}

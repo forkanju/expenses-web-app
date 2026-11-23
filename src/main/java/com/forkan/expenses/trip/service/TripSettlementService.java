@@ -71,7 +71,9 @@ public class TripSettlementService {
         securityService.requireActiveMember(tripId, currentUserId);
         Trip trip = securityService.getTripOrThrow(tripId);
 
-        List<TripMember> members = memberRepository.findByTripIdOrderByCreatedAtAsc(tripId);
+        List<TripMember> members = memberRepository.findByTripIdOrderByCreatedAtAsc(tripId).stream()
+                .filter(m -> m.getStatus() == TripMemberStatus.ACTIVE)
+                .toList();
         List<TripExpense> expenses = expenseRepository.findByTripIdOrderByExpenseDateDescCreatedAtDesc(tripId);
         List<Long> expenseIds = expenses.stream().map(TripExpense::getId).toList();
         List<TripExpenseSplit> splits = expenseIds.isEmpty() ? List.of() : splitRepository.findByTripExpenseIdIn(expenseIds);
@@ -249,7 +251,9 @@ public class TripSettlementService {
     public List<TripSettlementPaymentResponse> getPaymentsHistory(Long tripId, Long currentUserId) {
         securityService.requireActiveMember(tripId, currentUserId);
 
-        List<TripMember> members = memberRepository.findByTripIdOrderByCreatedAtAsc(tripId);
+        List<TripMember> members = memberRepository.findByTripIdOrderByCreatedAtAsc(tripId).stream()
+                .filter(m -> m.getStatus() == TripMemberStatus.ACTIVE)
+                .toList();
         Map<Long, TripMember> memberMap = members.stream().collect(Collectors.toMap(TripMember::getId, Function.identity()));
 
         Set<Long> userIds = members.stream()

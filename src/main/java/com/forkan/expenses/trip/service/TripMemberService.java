@@ -8,6 +8,8 @@ import com.forkan.expenses.trip.dto.TripMemberAddRequest;
 import com.forkan.expenses.trip.dto.TripMemberResponse;
 import com.forkan.expenses.trip.dto.TripMemberUpdateRequest;
 import com.forkan.expenses.trip.entity.Trip;
+import com.forkan.expenses.trip.entity.TripExpense;
+import com.forkan.expenses.trip.entity.TripExpenseSplit;
 import com.forkan.expenses.trip.entity.TripInvitation;
 import com.forkan.expenses.trip.entity.TripMember;
 import com.forkan.expenses.trip.enums.InvitationStatus;
@@ -73,7 +75,9 @@ public class TripMemberService {
     public List<TripMemberResponse> getMembers(Long tripId, Long currentUserId) {
         securityService.requireActiveMember(tripId, currentUserId);
 
-        List<TripMember> members = memberRepository.findByTripIdOrderByCreatedAtAsc(tripId);
+        List<TripMember> members = memberRepository.findByTripIdOrderByCreatedAtAsc(tripId).stream()
+                .filter(m -> m.getStatus() == TripMemberStatus.ACTIVE)
+                .toList();
         Set<Long> userIds = members.stream()
                 .map(TripMember::getUserId)
                 .filter(Objects::nonNull)
@@ -205,23 +209,63 @@ public class TripMemberService {
             }
         }
 
-        // FINANCIAL INTEGRITY SAFEGUARD:
-        // Prevent removal if member has financial history
-        if (expenseRepository.existsByTripIdAndPaidByMemberId(tripId, memberId)) {
-            throw new TripConflictException("Cannot remove member '" + member.getDisplayName() + "' because they have recorded expenses in this trip.");
+        // 1. Clean up any settlement payments involving this member
+        paymentRepository.deleteByTripIdAndMemberId(tripId, memberId);
+
+        // 2. Clean up any expenses paid upfront by this member (and their splits)
+        List<TripExpense> expensesPaidByMember = expenseRepository.findByTripIdAndPaidByMemberIdOrderByExpenseDateDescCreatedAtDesc(tripId, memberId);
+        for (TripExpense exp : expensesPaidByMember) {
+            splitRepository.deleteByTripExpenseId(exp.getId());
+            expenseRepository.delete(exp);
         }
 
-        if (splitRepository.existsByTripMemberId(memberId)) {
-            throw new TripConflictException("Cannot remove member '" + member.getDisplayName() + "' because they are part of existing expense splits in this trip.");
+        // 3. Remove this member from splits in OTHER expenses and rebalance splits
+        List<TripExpenseSplit> memberSplits = splitRepository.findByTripMemberId(memberId);
+        for (TripExpenseSplit ms : memberSplits) {
+            Long expenseId = ms.getTripExpenseId();
+            Optional<TripExpense> expOpt = expenseRepository.findById(expenseId);
+            if (expOpt.isEmpty() || !expOpt.get().getTripId().equals(tripId)) {
+                continue;
+            }
+            TripExpense exp = expOpt.get();
+
+            List<TripExpenseSplit> allSplits = splitRepository.findByTripExpenseId(expenseId);
+            List<Long> remainingParticipantIds = allSplits.stream()
+                    .map(TripExpenseSplit::getTripMemberId)
+                    .filter(id -> !id.equals(memberId))
+                    .distinct()
+                    .collect(Collectors.toList());
+
+            splitRepository.deleteByTripExpenseId(expenseId);
+
+            if (remainingParticipantIds.isEmpty()) {
+                // If no other participants remain, the payer takes the full expense
+                splitRepository.save(new TripExpenseSplit(expenseId, exp.getPaidByMemberId(), exp.getAmount()));
+            } else {
+                BigDecimal totalAmount = exp.getAmount().setScale(2, RoundingMode.HALF_UP);
+                int count = remainingParticipantIds.size();
+                BigDecimal baseShare = totalAmount.divide(BigDecimal.valueOf(count), 2, RoundingMode.DOWN);
+                BigDecimal remainder = totalAmount.subtract(baseShare.multiply(BigDecimal.valueOf(count)));
+                int remainderCents = remainder.multiply(BigDecimal.valueOf(100)).intValue();
+
+                List<TripExpenseSplit> newSplits = new ArrayList<>();
+                for (int i = 0; i < count; i++) {
+                    Long pid = remainingParticipantIds.get(i);
+                    BigDecimal share = baseShare;
+                    if (i < remainderCents) {
+                        share = share.add(new BigDecimal("0.01"));
+                    }
+                    newSplits.add(new TripExpenseSplit(expenseId, pid, share));
+                }
+                splitRepository.saveAll(newSplits);
+            }
         }
 
-        if (paymentRepository.existsByTripIdAndPayerMemberId(tripId, memberId) ||
-            paymentRepository.existsByTripIdAndReceiverMemberId(tripId, memberId)) {
-            throw new TripConflictException("Cannot remove member '" + member.getDisplayName() + "' because they have recorded settlement payments in this trip.");
-        }
+        // 4. Clean up any invitations tied to this member
+        invitationRepository.deleteByTripMemberId(memberId);
 
-        member.setStatus(TripMemberStatus.REMOVED);
-        memberRepository.save(member);
+        // 5. Delete member record
+        memberRepository.delete(member);
     }
 
     @Transactional
