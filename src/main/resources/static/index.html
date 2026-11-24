@@ -1789,6 +1789,19 @@
                     <div class="drawer-note-box" id="drawerNoteBox">No note provided</div>
                 </div>
 
+                <!-- Activity Timeline in Drawer -->
+                <div class="drawer-section">
+                    <h4 class="drawer-section-title">
+                        <svg class="activity-pulse-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px;">
+                            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                        </svg>
+                        Activity Timeline
+                    </h4>
+                    <div class="activity-timeline-list drawer-timeline" id="drawerActivityTimeline">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+
                 <!-- Actions Section -->
                 <div class="drawer-section">
                     <h4 class="drawer-section-title">Actions</h4>
@@ -1888,34 +1901,51 @@
             </div>
         </div>
 
-        <!-- Add Payment Form (if remaining > 0) -->
+        <!-- Add Payment / Add More Amount Form -->
         <div class="record-payment-section" id="recordPaymentSection">
-            <h3 class="section-subheading">Record Settlement (পরিশোধ / আদায়)</h3>
+            <div class="payment-action-tabs">
+                <button type="button" class="payment-tab-btn active" id="tabPaymentSettlement">
+                    <span>💳 Payment (পরিশোধ / আদায়)</span>
+                </button>
+                <button type="button" class="payment-tab-btn" id="tabPaymentAddAmount">
+                    <span>➕ Add More Amount (আরও নেওয়া / দেওয়া)</span>
+                </button>
+            </div>
+
             <form id="recordPaymentForm">
                 <input type="hidden" id="paymentLedgerEntryId">
+                <input type="hidden" id="paymentActionType" value="SETTLEMENT">
 
                 <div class="form-group">
-                    <label for="paymentAmount">Payment Amount (BDT)<span class="required-star">*</span></label>
+                    <label for="paymentAmount" id="paymentAmountLabel">Payment Amount (BDT)<span class="required-star">*</span></label>
                     <div class="input-with-prefix">
                         <span class="currency-prefix">৳</span>
                         <input type="number" id="paymentAmount" name="amount" min="0.01" step="0.01" placeholder="0.00" required>
                     </div>
-                    <!-- Quick Amount Chips -->
+                    <!-- Quick Amount Chips for Settlement -->
                     <div class="quick-amount-chips" id="quickAmountChips">
                         <button type="button" class="quick-chip-btn" data-ratio="1.0">Full Due (<span id="chipFullDueText">৳0</span>)</button>
                         <button type="button" class="quick-chip-btn" data-ratio="0.5">50% (<span id="chipHalfDueText">৳0</span>)</button>
                         <button type="button" class="quick-chip-btn" data-ratio="0.25">25% (<span id="chipQuarterDueText">৳0</span>)</button>
                     </div>
+                    <!-- Quick Amount Chips for Add More Amount -->
+                    <div class="quick-amount-chips" id="quickAddChips" style="display: none;">
+                        <button type="button" class="quick-add-chip-btn" data-add="500">+৳500</button>
+                        <button type="button" class="quick-add-chip-btn" data-add="1000">+৳1,000</button>
+                        <button type="button" class="quick-add-chip-btn" data-add="2000">+৳2,000</button>
+                        <button type="button" class="quick-add-chip-btn" data-add="5000">+৳5,000</button>
+                        <button type="button" class="quick-add-chip-btn" data-add="10000">+৳10,000</button>
+                    </div>
                 </div>
 
                 <div class="two-columns">
                     <div class="form-group">
-                        <label for="paymentDate">Payment Date<span class="required-star">*</span></label>
+                        <label for="paymentDate" id="paymentDateLabel">Payment Date<span class="required-star">*</span></label>
                         <input type="date" id="paymentDate" name="paymentDate" required>
                     </div>
 
                     <div class="form-group">
-                        <label for="paymentNote">Payment Method / Note <span class="label-optional">(optional)</span></label>
+                        <label for="paymentNote" id="paymentNoteLabel">Payment Method / Note <span class="label-optional">(optional)</span></label>
                         <input type="text" id="paymentNote" name="note" placeholder="e.g. bKash, Cash, Nagad, Bank transfer" maxlength="500">
                     </div>
                 </div>
@@ -1925,7 +1955,7 @@
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <polyline points="20 6 9 17 4 12"/>
                         </svg>
-                        <span>Record Payment</span>
+                        <span id="savePaymentBtnText">Record Payment</span>
                     </button>
                 </div>
                 <p class="message" id="paymentFormMessage" role="status"></p>
@@ -1937,15 +1967,22 @@
             <div class="settled-icon-circle">✓</div>
             <div>
                 <h4>All Dues Fully Settled</h4>
-                <p>This transaction has been 100% paid and closed.</p>
+                <p>This transaction has been 100% paid and closed. You can still add more amount above if needed.</p>
             </div>
         </div>
 
-        <!-- Payment History Timeline -->
-        <div class="payment-history-section">
-            <h3 class="section-subheading">Payment &amp; Settlement History (<span id="historyCount">0</span>)</h3>
-            <div class="payment-history-list" id="paymentHistoryList">
-                <!-- Dynamically populated payment records -->
+        <!-- Activity Timeline Section -->
+        <div class="activity-timeline-section">
+            <div class="activity-timeline-header">
+                <div class="activity-header-left">
+                    <svg class="activity-pulse-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                    </svg>
+                    <h3 class="section-subheading" style="margin: 0;">Activity Timeline (<span id="historyCount">0</span> steps)</h3>
+                </div>
+            </div>
+            <div class="activity-timeline-list" id="paymentHistoryList">
+                <!-- Dynamically populated vertical connected timeline steps -->
             </div>
         </div>
 

@@ -2,6 +2,8 @@ package com.forkan.expenses.ledger;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -39,17 +41,26 @@ public class LedgerPayment {
     @Column(length = 500)
     private String note;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_type", nullable = false, length = 20)
+    private LedgerPaymentType paymentType = LedgerPaymentType.SETTLEMENT;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
     public LedgerPayment() {}
 
     public LedgerPayment(Long ledgerEntryId, String userId, BigDecimal amount, LocalDate paymentDate, String note) {
+        this(ledgerEntryId, userId, amount, paymentDate, note, LedgerPaymentType.SETTLEMENT);
+    }
+
+    public LedgerPayment(Long ledgerEntryId, String userId, BigDecimal amount, LocalDate paymentDate, String note, LedgerPaymentType paymentType) {
         this.ledgerEntryId = ledgerEntryId;
         this.userId = userId;
         this.amount = amount;
         this.paymentDate = paymentDate;
         this.note = note;
+        this.paymentType = paymentType != null ? paymentType : LedgerPaymentType.SETTLEMENT;
     }
 
     @PrePersist
@@ -101,6 +112,14 @@ public class LedgerPayment {
 
     public void setNote(String note) {
         this.note = note;
+    }
+
+    public LedgerPaymentType getPaymentType() {
+        return paymentType;
+    }
+
+    public void setPaymentType(LedgerPaymentType paymentType) {
+        this.paymentType = paymentType != null ? paymentType : LedgerPaymentType.SETTLEMENT;
     }
 
     public LocalDateTime getCreatedAt() {

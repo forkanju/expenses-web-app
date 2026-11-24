@@ -16,5 +16,15 @@ public record LedgerPaymentRequest(
         LocalDate paymentDate,
 
         @Size(max = 500, message = "Note cannot exceed 500 characters")
-        String note
-) {}
+        String note,
+
+        LedgerPaymentType paymentType
+) {
+    public LedgerPaymentRequest(BigDecimal amount, LocalDate paymentDate, String note) {
+        this(amount, paymentDate, note, LedgerPaymentType.SETTLEMENT);
+    }
+
+    public LedgerPaymentType getEffectivePaymentType() {
+        return paymentType != null ? paymentType : LedgerPaymentType.SETTLEMENT;
+    }
+}

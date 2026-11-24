@@ -259,7 +259,12 @@ public class LedgerService {
             entry.setStatus(LedgerStatus.SETTLED);
             entry.setSettledDate(settledDate != null ? settledDate : LocalDate.now());
         } else if (targetStatus == LedgerStatus.PENDING) {
-            paymentRepository.deleteAllByLedgerEntryId(entry.getId());
+            List<LedgerPayment> settlementPayments = paymentRepository
+                    .findAllByUserIdAndLedgerEntryIdOrderByPaymentDateDescIdDesc(userId, id)
+                    .stream()
+                    .filter(p -> p.getPaymentType() == null || p.getPaymentType() == LedgerPaymentType.SETTLEMENT)
+                    .toList();
+            paymentRepository.deleteAll(settlementPayments);
             entry.setSettledAmount(BigDecimal.ZERO);
             entry.setStatus(LedgerStatus.PENDING);
             entry.setSettledDate(null);
@@ -274,30 +279,43 @@ public class LedgerService {
     }
 
     /**
-     * Record a partial or full settlement payment towards a ledger entry.
+     * Record a partial or full settlement payment or add more amount towards a ledger entry.
      */
     public LedgerEntryResponse recordPayment(String userId, Long entryId, LedgerPaymentRequest request) {
         LedgerEntry entry = repository.findByIdAndUserId(entryId, userId)
                 .orElseThrow(() -> new LedgerEntryNotFoundException(entryId));
 
-        BigDecimal remaining = entry.getRemainingAmount();
-        if (remaining.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("This ledger entry is already fully settled.");
-        }
-
-        if (request.amount().compareTo(remaining) > 0) {
-            throw new IllegalArgumentException("Payment amount (৳" + request.amount() + ") exceeds remaining due balance (৳" + remaining + ").");
-        }
-
+        LedgerPaymentType type = request.getEffectivePaymentType();
         String note = request.note() != null && !request.note().isBlank() ? request.note().trim() : null;
-        LedgerPayment payment = new LedgerPayment(entryId, userId, request.amount(), request.paymentDate(), note);
-        paymentRepository.save(payment);
 
-        entry.setSettledAmount(entry.getSettledAmount().add(request.amount()));
-        entry.recalculateStatus();
+        if (type == LedgerPaymentType.ADD_AMOUNT) {
+            entry.setAmount(entry.getAmount().add(request.amount()));
+            entry.recalculateStatus();
+            if (entry.getStatus() != LedgerStatus.SETTLED) {
+                entry.setSettledDate(null);
+            }
 
-        if (entry.getStatus() == LedgerStatus.SETTLED) {
-            entry.setSettledDate(request.paymentDate());
+            LedgerPayment payment = new LedgerPayment(entryId, userId, request.amount(), request.paymentDate(), note, LedgerPaymentType.ADD_AMOUNT);
+            paymentRepository.save(payment);
+        } else {
+            BigDecimal remaining = entry.getRemainingAmount();
+            if (remaining.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new IllegalArgumentException("This ledger entry is already fully settled.");
+            }
+
+            if (request.amount().compareTo(remaining) > 0) {
+                throw new IllegalArgumentException("Payment amount (৳" + request.amount() + ") exceeds remaining due balance (৳" + remaining + ").");
+            }
+
+            LedgerPayment payment = new LedgerPayment(entryId, userId, request.amount(), request.paymentDate(), note, LedgerPaymentType.SETTLEMENT);
+            paymentRepository.save(payment);
+
+            entry.setSettledAmount(entry.getSettledAmount().add(request.amount()));
+            entry.recalculateStatus();
+
+            if (entry.getStatus() == LedgerStatus.SETTLED) {
+                entry.setSettledDate(request.paymentDate());
+            }
         }
 
         LedgerEntry saved = repository.save(entry);
@@ -309,7 +327,7 @@ public class LedgerService {
     }
 
     /**
-     * Delete an existing settlement payment and revert the entry's settled amount and status.
+     * Delete an existing settlement payment or added amount and revert the entry's settled amount, total and status.
      */
     public LedgerEntryResponse deletePayment(String userId, Long entryId, Long paymentId) {
         LedgerEntry entry = repository.findByIdAndUserId(entryId, userId)
@@ -322,16 +340,28 @@ public class LedgerService {
             throw new IllegalArgumentException("Payment does not belong to the specified ledger entry.");
         }
 
+        if (payment.getPaymentType() == LedgerPaymentType.ADD_AMOUNT) {
+            BigDecimal newAmount = entry.getAmount().subtract(payment.getAmount());
+            if (newAmount.compareTo(entry.getSettledAmount()) < 0) {
+                throw new IllegalArgumentException("Cannot delete this additional amount because settled amount (৳" + entry.getSettledAmount() + ") would exceed the new total amount (৳" + newAmount + "). Delete settlement payments first.");
+            }
+            entry.setAmount(newAmount);
+        }
+
         paymentRepository.delete(payment);
 
-        // Recalculate settled amount from remaining payments
+        // Recalculate settled amount from remaining SETTLEMENT payments
         List<LedgerPayment> remainingPayments = paymentRepository.findAllByUserIdAndLedgerEntryIdOrderByPaymentDateDescIdDesc(userId, entryId);
         BigDecimal newSettled = remainingPayments.stream()
+                .filter(p -> p.getPaymentType() == null || p.getPaymentType() == LedgerPaymentType.SETTLEMENT)
                 .map(LedgerPayment::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         entry.setSettledAmount(newSettled);
         entry.recalculateStatus();
+        if (entry.getStatus() != LedgerStatus.SETTLED) {
+            entry.setSettledDate(null);
+        }
 
         LedgerEntry saved = repository.save(entry);
         List<LedgerPaymentResponse> paymentResponses = remainingPayments.stream()

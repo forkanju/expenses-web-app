@@ -10,6 +10,7 @@ public record LedgerPaymentResponse(
         BigDecimal amount,
         LocalDate paymentDate,
         String note,
+        LedgerPaymentType paymentType,
         LocalDateTime createdAt
 ) {
     public static LedgerPaymentResponse from(LedgerPayment payment) {
@@ -19,6 +20,7 @@ public record LedgerPaymentResponse(
                 payment.getAmount(),
                 payment.getPaymentDate(),
                 payment.getNote(),
+                payment.getPaymentType() != null ? payment.getPaymentType() : LedgerPaymentType.SETTLEMENT,
                 payment.getCreatedAt()
         );
     }

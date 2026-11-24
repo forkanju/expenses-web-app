@@ -78,6 +78,7 @@
   const drawerEntryDate = document.querySelector('#drawerEntryDate');
   const drawerDueDate = document.querySelector('#drawerDueDate');
   const drawerNoteBox = document.querySelector('#drawerNoteBox');
+  const drawerActivityTimeline = document.querySelector('#drawerActivityTimeline');
   const drawerPaymentBtn = document.querySelector('#drawerPaymentBtn');
   const drawerPaymentTitle = document.querySelector('#drawerPaymentTitle');
   const drawerPaymentSubtitle = document.querySelector('#drawerPaymentSubtitle');
@@ -110,7 +111,13 @@
   const paymentDate = document.querySelector('#paymentDate');
   const paymentNote = document.querySelector('#paymentNote');
   const paymentFormMessage = document.querySelector('#paymentFormMessage');
+  const tabPaymentSettlement = document.querySelector('#tabPaymentSettlement');
+  const tabPaymentAddAmount = document.querySelector('#tabPaymentAddAmount');
+  const paymentActionType = document.querySelector('#paymentActionType');
+  const paymentAmountLabel = document.querySelector('#paymentAmountLabel');
+  const savePaymentBtnText = document.querySelector('#savePaymentBtnText');
   const quickAmountChips = document.querySelector('#quickAmountChips');
+  const quickAddChips = document.querySelector('#quickAddChips');
   const chipFullDueText = document.querySelector('#chipFullDueText');
   const chipHalfDueText = document.querySelector('#chipHalfDueText');
   const chipQuarterDueText = document.querySelector('#chipQuarterDueText');
@@ -436,6 +443,23 @@
       balanceBlock += `</div>`;
 
       const noteIndicator = entry.note ? `<span class="note-has-dot" title="Has note: ${escapeHtml(entry.note)}">📝</span>` : '';
+      const hasActivity = entry.payments && entry.payments.length > 0;
+      const totalSteps = (entry.payments ? entry.payments.length : 0) + 1;
+
+      const activityToggleHtml = hasActivity ? `
+        <div class="entry-activity-wrap">
+          <button type="button" class="btn-toggle-activity" data-id="${entry.id}" title="Toggle activity steps timeline">
+            <svg class="activity-pulse-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+            </svg>
+            <span>Activity Timeline (${totalSteps} steps)</span>
+            <span class="activity-chevron">▾</span>
+          </button>
+          <div class="entry-activity-collapse" id="activityCollapse_${entry.id}" style="display: none;">
+            ${renderActivityTimelineHtml(entry, true)}
+          </div>
+        </div>
+      ` : '';
 
       html += `
         <tr class="ledger-row ${isSettled ? 'row-settled' : ''}" data-entry-id="${entry.id}">
@@ -470,7 +494,19 @@
               </svg>
             </button>
           </td>
+          ${hasActivity ? `<td class="col-activity-cell" style="display: contents;">${activityToggleHtml}</td>` : ''}
         </tr>
+        ${hasActivity ? `
+        <tr class="activity-row-desktop" id="activityRowDesktop_${entry.id}" style="display: none;">
+          <td colspan="6">
+            <div class="desktop-timeline-inner" style="padding: 10px 16px;">
+              <div style="font-size: 0.82rem; font-weight: 750; margin-bottom: 8px; color: var(--text);">
+                ∿ Activity Timeline for ${escapeHtml(entry.personName)} (${totalSteps} steps):
+              </div>
+              ${renderActivityTimelineHtml(entry, false)}
+            </div>
+          </td>
+        </tr>` : ''}
       `;
     });
 
@@ -483,6 +519,23 @@
 
   // Attach action button events
   function attachRowActionListeners() {
+    // Activity toggle button
+    ledgerEntriesContainer.querySelectorAll('.btn-toggle-activity').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.id;
+        const collapse = ledgerEntriesContainer.querySelector(`#activityCollapse_${id}`);
+        const desktopRow = ledgerEntriesContainer.querySelector(`#activityRowDesktop_${id}`);
+        const isExpanded = btn.classList.contains('expanded');
+
+        btn.classList.toggle('expanded', !isExpanded);
+        if (collapse) collapse.style.display = isExpanded ? 'none' : 'block';
+        if (desktopRow && window.innerWidth > 640) {
+          desktopRow.style.display = isExpanded ? 'none' : 'table-row';
+        }
+      });
+    });
+
     // 3-dots button click opens drawer
     ledgerEntriesContainer.querySelectorAll('.btn-open-row-drawer').forEach(btn => {
       btn.addEventListener('click', (e) => {
@@ -505,6 +558,9 @@
         }
       });
     });
+
+    // Attach delete listeners on timeline steps in cards/desktop rows
+    attachTimelineDeleteListeners(ledgerEntriesContainer);
   }
 
   // ====================================================
@@ -570,6 +626,11 @@
 
     if (drawerNoteBox) {
       drawerNoteBox.textContent = entry.note ? entry.note : 'No note added for this transaction.';
+    }
+
+    if (drawerActivityTimeline) {
+      drawerActivityTimeline.innerHTML = renderActivityTimelineHtml(entry, false);
+      attachTimelineDeleteListeners(drawerActivityTimeline, entry);
     }
 
     // Button titles & states
@@ -766,6 +827,201 @@
   }
 
   // ====================================================
+  // ACTIVITY TIMELINE BUILDER & RENDERER (LIKE ATTACHED IMAGE)
+  // ====================================================
+
+  function buildActivityTimelineSteps(entry) {
+    if (!entry) return [];
+    const steps = [];
+    const payments = Array.isArray(entry.payments) ? [...entry.payments] : [];
+
+    // Calculate initial principal by deducting any ADD_AMOUNT payments from total amount
+    const sumAdded = payments
+      .filter(p => p.paymentType === 'ADD_AMOUNT')
+      .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+    const initialAmt = Math.max(0, (Number(entry.amount) || 0) - sumAdded);
+
+    // Initial step
+    steps.push({
+      type: 'INITIAL',
+      title: entry.type === 'RECEIVABLE'
+        ? `Initial entry: Lent ${formatCurrency(initialAmt)}`
+        : `Initial entry: Borrowed ${formatCurrency(initialAmt)}`,
+      date: entry.entryDate,
+      note: entry.note,
+      amountStr: formatCurrency(initialAmt),
+      amtClass: entry.type === 'RECEIVABLE' ? 'amt-green' : 'amt-red',
+      nodeClass: 'node-initial',
+      nodeIcon: '📝',
+      canDelete: false
+    });
+
+    // Intermediate payments / added amounts sorted chronologically
+    payments.sort((a, b) => {
+      const da = a.paymentDate || '';
+      const db = b.paymentDate || '';
+      if (da !== db) return da.localeCompare(db);
+      return (Number(a.id) || 0) - (Number(b.id) || 0);
+    });
+
+    payments.forEach(p => {
+      const isAdd = p.paymentType === 'ADD_AMOUNT';
+      const numAmt = Number(p.amount) || 0;
+      if (isAdd) {
+        steps.push({
+          type: 'ADD_AMOUNT',
+          id: p.id,
+          title: entry.type === 'RECEIVABLE'
+            ? `Added more: Lent +${formatCurrency(numAmt)}`
+            : `Added more: Borrowed +${formatCurrency(numAmt)}`,
+          date: p.paymentDate,
+          note: p.note,
+          amountStr: `+${formatCurrency(numAmt)}`,
+          amtClass: 'amt-blue',
+          nodeClass: 'node-add',
+          nodeIcon: '➕',
+          canDelete: true,
+          deleteTitle: 'Delete additional amount'
+        });
+      } else {
+        steps.push({
+          type: 'SETTLEMENT',
+          id: p.id,
+          title: entry.type === 'RECEIVABLE'
+            ? `Payment received: −${formatCurrency(numAmt)}`
+            : `Payment made: −${formatCurrency(numAmt)}`,
+          date: p.paymentDate,
+          note: p.note,
+          amountStr: `−${formatCurrency(numAmt)}`,
+          amtClass: 'amt-green',
+          nodeClass: 'node-settlement',
+          nodeIcon: '💵',
+          canDelete: true,
+          deleteTitle: 'Delete settlement payment'
+        });
+      }
+    });
+
+    // Final step if settled
+    if (entry.status === 'SETTLED') {
+      steps.push({
+        type: 'SETTLED',
+        title: 'All dues fully settled',
+        date: entry.settledDate || getTodayString(),
+        note: null,
+        amountStr: '✓ Closed',
+        amtClass: 'amt-green',
+        nodeClass: 'node-settled',
+        nodeIcon: '✓',
+        canDelete: false
+      });
+    }
+
+    return steps;
+  }
+
+  function renderActivityTimelineHtml(entry, isCardCompact = false) {
+    const steps = buildActivityTimelineSteps(entry);
+    if (!steps || steps.length === 0) {
+      return `<p class="empty-history-text">No activity recorded yet.</p>`;
+    }
+
+    let html = '<div class="activity-timeline-list">';
+    steps.forEach(step => {
+      const noteBlock = step.note ? `<div class="activity-step-quote">“${escapeHtml(step.note)}”</div>` : '';
+      const delBtn = (!isCardCompact && step.canDelete)
+        ? `<button type="button" class="btn-delete-step" data-entry-id="${entry.id}" data-payment-id="${step.id}" data-amount="${step.amountStr}" title="${step.deleteTitle}">✕</button>`
+        : '';
+
+      html += `
+        <div class="activity-timeline-item">
+          <div class="activity-node ${step.nodeClass}">${step.nodeIcon}</div>
+          <div class="activity-step-body">
+            <div class="activity-step-head">
+              <div class="activity-step-info">
+                <div class="activity-step-title">${escapeHtml(step.title)}</div>
+                <div class="activity-step-date">${formatDate(step.date)}</div>
+              </div>
+              <div class="activity-step-amt-group">
+                <span class="activity-step-amt ${step.amtClass || ''}">${step.amountStr}</span>
+                ${delBtn}
+              </div>
+            </div>
+            ${noteBlock}
+          </div>
+        </div>
+      `;
+    });
+    html += '</div>';
+    return html;
+  }
+
+  function attachTimelineDeleteListeners(container, targetEntry = null) {
+    if (!container) return;
+    container.querySelectorAll('.btn-delete-step').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const entryId = btn.dataset.entryId || (targetEntry ? targetEntry.id : null) || (currentPaymentEntry ? currentPaymentEntry.id : null);
+        const paymentId = btn.dataset.paymentId;
+        const amt = btn.dataset.amount;
+        if (!entryId || !paymentId) return;
+
+        if (!confirm(`Delete transaction record (${amt}) from history?`)) return;
+
+        btn.disabled = true;
+        try {
+          const res = await safeApiFetch(`/api/ledger/${entryId}/payments/${paymentId}`, {
+            method: 'DELETE'
+          });
+          if (res.ok) {
+            await loadLedgerData();
+          } else {
+            const err = await res.json().catch(() => ({}));
+            alert(err.message || 'Failed to delete transaction record.');
+          }
+        } catch (error) {
+          console.error('Error deleting transaction record:', error);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+  }
+
+  function switchPaymentActionTab(mode) {
+    if (!paymentActionType) return;
+    paymentActionType.value = mode;
+
+    if (mode === 'ADD_AMOUNT') {
+      if (tabPaymentAddAmount) tabPaymentAddAmount.classList.add('active');
+      if (tabPaymentSettlement) tabPaymentSettlement.classList.remove('active');
+      if (paymentAmountLabel) paymentAmountLabel.textContent = 'Additional Amount (BDT) (আরও টাকা দেওয়া / নেওয়া)*';
+      if (savePaymentBtnText) savePaymentBtnText.textContent = 'Add to Balance';
+      if (quickAmountChips) quickAmountChips.style.display = 'none';
+      if (quickAddChips) quickAddChips.style.display = 'flex';
+      if (paymentNote) paymentNote.placeholder = 'e.g. Additional loan for shopping, travel, emergency';
+      if (paymentAmount) {
+        paymentAmount.removeAttribute('max');
+        paymentAmount.value = '';
+      }
+    } else {
+      if (tabPaymentSettlement) tabPaymentSettlement.classList.add('active');
+      if (tabPaymentAddAmount) tabPaymentAddAmount.classList.remove('active');
+      if (paymentAmountLabel) paymentAmountLabel.textContent = 'Payment Amount (BDT)*';
+      if (savePaymentBtnText) savePaymentBtnText.textContent = 'Record Payment';
+      if (quickAmountChips) quickAmountChips.style.display = 'flex';
+      if (quickAddChips) quickAddChips.style.display = 'none';
+      if (paymentNote) paymentNote.placeholder = 'e.g. bKash, Cash, Nagad, Bank transfer';
+      if (currentPaymentEntry && paymentAmount) {
+        const remaining = Number(currentPaymentEntry.remainingAmount) || 0;
+        paymentAmount.value = remaining > 0 ? remaining.toFixed(2) : '';
+        paymentAmount.max = remaining.toFixed(2);
+      }
+    }
+    if (paymentFormMessage) paymentFormMessage.textContent = '';
+  }
+
+  // ====================================================
   // PARTIAL SETTLEMENT & HISTORY MODAL
   // ====================================================
 
@@ -799,11 +1055,6 @@
     if (contextProgressFill) contextProgressFill.style.width = `${percent}%`;
     if (contextProgressText) contextProgressText.textContent = `${percent}% settled (${formatCurrency(settled)} / ${formatCurrency(total)})`;
 
-    // Reset payment input
-    if (paymentAmount) {
-      paymentAmount.value = remaining > 0 ? remaining.toFixed(2) : '';
-      paymentAmount.max = remaining.toFixed(2);
-    }
     if (paymentDate) paymentDate.value = getTodayString();
     if (paymentNote) paymentNote.value = '';
     if (paymentFormMessage) paymentFormMessage.textContent = '';
@@ -813,17 +1064,26 @@
     if (chipHalfDueText) chipHalfDueText.textContent = formatCurrency(remaining * 0.5);
     if (chipQuarterDueText) chipQuarterDueText.textContent = formatCurrency(remaining * 0.25);
 
-    // Show/hide form depending on remaining amount
+    // Tab & form display: if fully settled, default to ADD_AMOUNT tab so user can add more loan
     if (remaining <= 0.001) {
-      if (recordPaymentSection) recordPaymentSection.style.display = 'none';
+      switchPaymentActionTab('ADD_AMOUNT');
+      if (tabPaymentSettlement) tabPaymentSettlement.style.display = 'none';
       if (fullySettledBox) fullySettledBox.style.display = 'flex';
-    } else {
       if (recordPaymentSection) recordPaymentSection.style.display = 'block';
+    } else {
+      switchPaymentActionTab('SETTLEMENT');
+      if (tabPaymentSettlement) tabPaymentSettlement.style.display = 'inline-flex';
       if (fullySettledBox) fullySettledBox.style.display = 'none';
+      if (recordPaymentSection) recordPaymentSection.style.display = 'block';
     }
 
-    // Render payment history list
-    renderPaymentHistory(entry.payments || []);
+    // Render activity timeline in modal
+    if (paymentHistoryList) {
+      paymentHistoryList.innerHTML = renderActivityTimelineHtml(entry, false);
+      attachTimelineDeleteListeners(paymentHistoryList, entry);
+    }
+    const steps = buildActivityTimelineSteps(entry);
+    if (historyCount) historyCount.textContent = steps.length;
 
     // Open modal
     if (typeof ledgerPaymentDialog.showModal === 'function') {
@@ -846,65 +1106,7 @@
     if (paymentFormMessage) paymentFormMessage.textContent = '';
   }
 
-  function renderPaymentHistory(payments) {
-    if (!paymentHistoryList) return;
-    if (historyCount) historyCount.textContent = payments.length;
-
-    if (payments.length === 0) {
-      paymentHistoryList.innerHTML = `<p class="empty-history-text">No partial settlements recorded yet.</p>`;
-      return;
-    }
-
-    let html = '';
-    payments.forEach(p => {
-      html += `
-        <div class="payment-history-item" data-payment-id="${p.id}">
-          <div class="hist-left">
-            <span class="hist-dot"></span>
-            <div class="hist-meta">
-              <span class="hist-date">${formatDate(p.paymentDate)}</span>
-              ${p.note ? `<span class="hist-note">${escapeHtml(p.note)}</span>` : '<span class="hist-note">Settlement payment</span>'}
-            </div>
-          </div>
-          <div class="hist-right">
-            <strong class="hist-amt">+${formatCurrency(p.amount)}</strong>
-            <button type="button" class="btn-del-payment" data-payment-id="${p.id}" data-amount="${p.amount}" title="Delete payment">✕</button>
-          </div>
-        </div>
-      `;
-    });
-
-    paymentHistoryList.innerHTML = html;
-
-    // Attach delete payment listeners
-    paymentHistoryList.querySelectorAll('.btn-del-payment').forEach(btn => {
-      btn.addEventListener('click', async (e) => {
-        e.stopPropagation();
-        const paymentId = btn.dataset.paymentId;
-        const amt = formatCurrency(btn.dataset.amount);
-        if (!confirm(`Remove settlement payment of ${amt}?`)) return;
-
-        btn.disabled = true;
-        try {
-          const res = await safeApiFetch(`/api/ledger/${currentPaymentEntry.id}/payments/${paymentId}`, {
-            method: 'DELETE'
-          });
-          if (res.ok) {
-            await loadLedgerData();
-          } else {
-            const err = await res.json().catch(() => ({}));
-            alert(err.message || 'Failed to remove payment.');
-          }
-        } catch (error) {
-          console.error('Error deleting payment:', error);
-        } finally {
-          btn.disabled = false;
-        }
-      });
-    });
-  }
-
-  // Handle Payment Submit
+  // Handle Payment / Add Amount Submit
   async function handlePaymentSubmit(e) {
     e.preventDefault();
     if (!currentPaymentEntry) return;
@@ -912,23 +1114,24 @@
     const amt = parseFloat(paymentAmount.value);
     const date = paymentDate.value;
     const note = (paymentNote.value || '').trim();
+    const actionType = paymentActionType ? paymentActionType.value : 'SETTLEMENT';
 
     const remaining = Number(currentPaymentEntry.remainingAmount) || 0;
 
     if (!amt || isNaN(amt) || amt <= 0) {
-      showPaymentMessage('Please enter a positive payment amount.', true);
+      showPaymentMessage('Please enter a positive amount.', true);
       paymentAmount.focus();
       return;
     }
 
-    if (amt > remaining + 0.001) {
+    if (actionType === 'SETTLEMENT' && amt > remaining + 0.001) {
       showPaymentMessage(`Payment cannot exceed remaining due of ${formatCurrency(remaining)}.`, true);
       paymentAmount.focus();
       return;
     }
 
     if (!date) {
-      showPaymentMessage('Please select a payment date.', true);
+      showPaymentMessage('Please select a date.', true);
       paymentDate.focus();
       return;
     }
@@ -936,7 +1139,8 @@
     const payload = {
       amount: amt,
       paymentDate: date,
-      note: note || null
+      note: note || null,
+      paymentType: actionType
     };
 
     const submitBtn = recordPaymentForm.querySelector('#savePaymentBtn');
@@ -951,16 +1155,16 @@
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        showPaymentMessage(err.message || 'Failed to record payment.', true);
+        showPaymentMessage(err.message || 'Failed to record transaction. Please try again.', true);
         return;
       }
 
-      showPaymentMessage('Payment recorded successfully!', false);
+      showPaymentMessage(actionType === 'ADD_AMOUNT' ? 'Additional amount added successfully!' : 'Payment recorded successfully!', false);
       if (paymentNote) paymentNote.value = '';
       await loadLedgerData();
     } catch (err) {
-      console.error('Error recording payment:', err);
-      showPaymentMessage('Network error while recording payment.', true);
+      console.error('Error saving payment/transaction:', err);
+      showPaymentMessage('Network error while saving.', true);
     } finally {
       if (submitBtn) submitBtn.disabled = false;
     }
@@ -1134,7 +1338,15 @@
       recordPaymentForm.addEventListener('submit', handlePaymentSubmit);
     }
 
-    // Quick Ratio Chips
+    // Action Tabs in Payment Modal
+    if (tabPaymentSettlement) {
+      tabPaymentSettlement.addEventListener('click', () => switchPaymentActionTab('SETTLEMENT'));
+    }
+    if (tabPaymentAddAmount) {
+      tabPaymentAddAmount.addEventListener('click', () => switchPaymentActionTab('ADD_AMOUNT'));
+    }
+
+    // Quick Ratio Chips (Settlement)
     if (quickAmountChips) {
       quickAmountChips.addEventListener('click', (e) => {
         const chip = e.target.closest('.quick-chip-btn');
@@ -1144,6 +1356,19 @@
         const val = (remaining * ratio).toFixed(2);
         if (paymentAmount) {
           paymentAmount.value = val;
+          paymentAmount.focus();
+        }
+      });
+    }
+
+    // Quick Add Chips (Add More Amount)
+    if (quickAddChips) {
+      quickAddChips.addEventListener('click', (e) => {
+        const chip = e.target.closest('.quick-add-chip-btn');
+        if (!chip) return;
+        const addVal = chip.dataset.add;
+        if (paymentAmount) {
+          paymentAmount.value = addVal;
           paymentAmount.focus();
         }
       });

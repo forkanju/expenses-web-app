@@ -6195,116 +6195,347 @@ dialog.ledger-payment-dialog[open] {
   margin: 0;
 }
 
-/* Payment History Timeline */
-.payment-history-section {
+/* ==================================================== */
+/* PAYMENT TABS & QUICK ADD CHIPS                       */
+/* ==================================================== */
+
+.payment-action-tabs {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  background: var(--surface-alt);
+  padding: 4px;
+  border-radius: 12px;
+  gap: 4px;
+  margin-bottom: 14px;
+  border: 1px solid var(--border-subtle);
 }
 
-.payment-history-list {
-  max-height: 200px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-right: 4px;
+.payment-tab-btn {
+  flex: 1;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  touch-action: manipulation;
 }
 
-.payment-history-item {
+.payment-tab-btn:hover {
+  color: var(--text);
+}
+
+.payment-tab-btn.active {
+  background: #ffffff;
+  color: var(--primary);
+  font-weight: 750;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.quick-add-chip-btn {
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  border-radius: var(--radius-pill);
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 4px 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  touch-action: manipulation;
+}
+
+.quick-add-chip-btn:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+}
+
+/* ==================================================== */
+/* ACTIVITY TIMELINE (STEPS LIKE ATTACHED IMAGE)        */
+/* ==================================================== */
+
+.activity-timeline-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.activity-timeline-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 8px 12px;
-  background: var(--surface-alt);
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  font-size: 0.8rem;
-  transition: all 0.15s ease;
 }
 
-.payment-history-item:hover {
-  background: #ffffff;
-  border-color: var(--border);
-}
-
-.hist-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.hist-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #10b981;
-  flex-shrink: 0;
-}
-
-.hist-meta {
-  display: flex;
-  flex-direction: column;
-}
-
-.hist-date {
-  font-weight: 700;
-  color: var(--text);
-  font-size: 0.78rem;
-}
-
-.hist-note {
-  font-size: 0.72rem;
-  color: var(--text-secondary);
-}
-
-.hist-right {
+.activity-header-left {
   display: flex;
   align-items: center;
   gap: 8px;
+  color: var(--text);
 }
 
-.hist-amt {
-  font-size: 0.88rem;
-  font-weight: 800;
+.activity-pulse-icon {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.activity-timeline-list {
+  position: relative;
+  padding-left: 34px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+/* Vertical track line connecting steps */
+.activity-timeline-list::before {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: 14px;
+  bottom: 14px;
+  width: 2px;
+  background: #e2e8f0;
+  border-radius: 9999px;
+}
+
+.activity-timeline-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.activity-node {
+  position: absolute;
+  left: -34px;
+  top: 1px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.76rem;
+  font-weight: 750;
+  background: #ffffff;
+  border: 2px solid #cbd5e1;
+  z-index: 2;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  flex-shrink: 0;
+}
+
+.activity-node.node-initial {
+  border-color: #0d9488;
+  background: #ccfbf1;
+  color: #0f766e;
+}
+
+.activity-node.node-add {
+  border-color: #3b82f6;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.activity-node.node-settlement {
+  border-color: #10b981;
+  background: #ecfdf5;
   color: #059669;
 }
 
-.btn-del-payment {
+.activity-node.node-settled {
+  border-color: #059669;
+  background: #10b981;
+  color: #ffffff;
+}
+
+.activity-step-body {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-alt);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 10px 14px;
+  transition: all 0.15s ease;
+}
+
+.activity-step-body:hover {
+  background: #ffffff;
+  border-color: var(--border);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+.activity-step-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.activity-step-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.activity-step-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.35;
+}
+
+.activity-step-date {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  margin-top: 1px;
+}
+
+.activity-step-amt-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.activity-step-amt {
+  font-size: 0.88rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.amt-green { color: #059669; }
+.amt-blue { color: #1d4ed8; }
+.amt-red { color: #e11d48; }
+
+.activity-step-quote {
+  margin-top: 6px;
+  padding: 7px 12px;
+  background: #f8fafc;
+  border-left: 3px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.77rem;
+  font-style: italic;
+  color: #475569;
+  word-break: break-word;
+}
+
+.btn-delete-step {
   background: transparent;
   border: 0;
   color: var(--text-muted);
   cursor: pointer;
-  font-size: 0.95rem;
-  padding: 2px 5px;
+  padding: 2px 6px;
   border-radius: 4px;
+  font-size: 0.85rem;
   line-height: 1;
+  transition: all 0.15s ease;
 }
 
-.btn-del-payment:hover {
+.btn-delete-step:hover {
   background: #fee2e2;
   color: #dc2626;
 }
 
-.empty-history-text {
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  text-align: center;
-  padding: 14px 0;
-  margin: 0;
+/* Timeline in Side Drawer */
+.drawer-timeline {
+  max-height: 250px;
+  padding-left: 30px;
 }
 
-.btn-partial-pay {
-  background: #eff6ff !important;
-  color: #1d4ed8 !important;
-  border-color: #bfdbfe !important;
+.drawer-timeline::before {
+  left: 13px;
+}
+
+.drawer-timeline .activity-node {
+  left: -30px;
+  width: 26px;
+  height: 26px;
+  font-size: 0.7rem;
+}
+
+/* Entry Item Timeline Accordion (Directly inside transaction cards / rows) */
+.entry-activity-wrap {
+  width: 100%;
+  margin-top: 8px;
+  border-top: 1px dashed var(--border-subtle);
+  padding-top: 6px;
+  order: 6;
+}
+
+.btn-toggle-activity {
+  background: transparent;
+  border: 0;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 0.74rem;
   font-weight: 700;
+  color: var(--primary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+  touch-action: manipulation;
 }
 
-.btn-partial-pay:hover {
-  background: #dbeafe !important;
-  color: #1e40af !important;
-  border-color: #93c5fd !important;
+.btn-toggle-activity:hover {
+  background: var(--primary-light);
+}
+
+.activity-chevron {
+  transition: transform 0.2s ease;
+  display: inline-block;
+  font-size: 0.7rem;
+}
+
+.btn-toggle-activity.expanded .activity-chevron {
+  transform: rotate(180deg);
+}
+
+.entry-activity-collapse {
+  margin-top: 8px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+}
+
+.entry-activity-collapse .activity-timeline-list {
+  max-height: 220px;
+  padding-left: 28px;
+  gap: 10px;
+}
+
+.entry-activity-collapse .activity-timeline-list::before {
+  left: 12px;
+}
+
+.entry-activity-collapse .activity-node {
+  left: -28px;
+  width: 25px;
+  height: 25px;
+  font-size: 0.68rem;
+}
+
+.activity-row-desktop {
+  background: #f8fafc;
+}
+
+.activity-row-desktop td {
+  padding: 10px 16px !important;
+  border-bottom: 1px solid var(--border);
 }
 

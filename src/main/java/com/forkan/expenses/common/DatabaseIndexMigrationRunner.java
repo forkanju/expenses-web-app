@@ -69,6 +69,12 @@ public class DatabaseIndexMigrationRunner implements ApplicationRunner {
                 recordMigration(6, "Create Ledger Payments for partial settlement and payment history");
             }
 
+            // Migration V7: Add payment_type column to ledger_payments for additional loan/amount tracking
+            if (!isMigrationApplied(7)) {
+                applyMigrationV7AddPaymentTypeToLedgerPayments();
+                recordMigration(7, "Add payment_type column to ledger_payments for additional loan tracking");
+            }
+
             log.info("Database versioned migrations completed successfully.");
         } catch (Exception e) {
             log.warn("Versioned database migration warning: {}", e.getMessage());
@@ -409,6 +415,20 @@ public class DatabaseIndexMigrationRunner implements ApplicationRunner {
             log.info("Migration V6: Ledger Payments and partial settlement support applied successfully.");
         } catch (Exception e) {
             log.warn("Migration V6 warning: {}", e.getMessage());
+        }
+    }
+
+    private void applyMigrationV7AddPaymentTypeToLedgerPayments() {
+        log.info("Applying Migration V7: Adding payment_type to ledger_payments...");
+        try {
+            try {
+                jdbcTemplate.execute("ALTER TABLE ledger_payments ADD COLUMN payment_type VARCHAR(20) NOT NULL DEFAULT 'SETTLEMENT'");
+            } catch (Exception ignored) {
+                // Column might already exist
+            }
+            log.info("Migration V7: payment_type column verified/added successfully.");
+        } catch (Exception e) {
+            log.warn("Migration V7 warning: {}", e.getMessage());
         }
     }
 

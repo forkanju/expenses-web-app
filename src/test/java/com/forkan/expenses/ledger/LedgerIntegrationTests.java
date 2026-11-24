@@ -314,4 +314,61 @@ class LedgerIntegrationTests {
                         .with(csrf()))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void userAddsMoreAmountToExistingEntryAndTracksTimeline() throws Exception {
+        // 1. Initial entry: Lent 1000 to Tarek
+        LedgerEntry entry = new LedgerEntry(
+                "sub-user-a",
+                "Tarek",
+                LedgerType.RECEIVABLE,
+                new BigDecimal("1000.00"),
+                LocalDate.of(2026, 11, 20),
+                null,
+                LedgerStatus.PENDING,
+                "Initial loan"
+        );
+        entry = ledgerRepository.save(entry);
+
+        // 2. User adds more amount: 500 more borrowed by Tarek (ADD_AMOUNT)
+        mockMvc.perform(post("/api/ledger/" + entry.getId() + "/payments")
+                        .with(user("sub-user-a"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "amount": 500.00,
+                                  "paymentDate": "2026-11-22",
+                                  "note": "Took more for grocery",
+                                  "paymentType": "ADD_AMOUNT"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.amount", equalTo(1500.0)))
+                .andExpect(jsonPath("$.settledAmount", equalTo(0.0)))
+                .andExpect(jsonPath("$.remainingAmount", equalTo(1500.0)))
+                .andExpect(jsonPath("$.status", equalTo("PENDING")))
+                .andExpect(jsonPath("$.payments", hasSize(1)))
+                .andExpect(jsonPath("$.payments[0].paymentType", equalTo("ADD_AMOUNT")));
+
+        // 3. User records settlement payment: 600 paid back by Tarek (SETTLEMENT)
+        mockMvc.perform(post("/api/ledger/" + entry.getId() + "/payments")
+                        .with(user("sub-user-a"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "amount": 600.00,
+                                  "paymentDate": "2026-11-23",
+                                  "note": "Paid part via bKash",
+                                  "paymentType": "SETTLEMENT"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.amount", equalTo(1500.0)))
+                .andExpect(jsonPath("$.settledAmount", equalTo(600.0)))
+                .andExpect(jsonPath("$.remainingAmount", equalTo(900.0)))
+                .andExpect(jsonPath("$.status", equalTo("PARTIALLY_SETTLED")))
+                .andExpect(jsonPath("$.payments", hasSize(2)));
+    }
 }
