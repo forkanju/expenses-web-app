@@ -1624,8 +1624,11 @@
         <!-- Inline Entry / Edit Form (Collapsible Card) -->
         <div class="ledger-form-card" id="ledgerFormContainer" style="display: none;">
             <div class="ledger-form-header">
-                <h3 id="ledgerFormTitle">Record New Transaction</h3>
-                <button type="button" class="close-form-btn" id="cancelLedgerFormTopBtn" title="Cancel">&times;</button>
+                <div class="ledger-form-title-group">
+                    <span class="ledger-form-badge" id="ledgerFormBadge">➕ Add Entry</span>
+                    <h3 id="ledgerFormTitle">Add New Entry</h3>
+                </div>
+                <button type="button" class="close-form-btn" id="cancelLedgerFormTopBtn" title="Close Form">&times;</button>
             </div>
             <form id="ledgerForm">
                 <input type="hidden" id="ledgerEntryId" name="id">

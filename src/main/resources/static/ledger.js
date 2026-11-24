@@ -42,6 +42,8 @@
 
   // Form Elements
   const ledgerFormContainer = document.querySelector('#ledgerFormContainer');
+  const ledgerFormHeader = document.querySelector('.ledger-form-header');
+  const ledgerFormBadge = document.querySelector('#ledgerFormBadge');
   const ledgerFormTitle = document.querySelector('#ledgerFormTitle');
   const cancelLedgerFormTopBtn = document.querySelector('#cancelLedgerFormTopBtn');
   const cancelLedgerFormBtn = document.querySelector('#cancelLedgerFormBtn');
@@ -621,6 +623,12 @@
 
     if (entry) {
       if (ledgerFormTitle) ledgerFormTitle.textContent = 'Edit Ledger Transaction';
+      if (ledgerFormBadge) ledgerFormBadge.textContent = '✏️ Edit Entry';
+      if (toggleLedgerFormBtn) {
+        toggleLedgerFormBtn.classList.remove('active');
+        const span = toggleLedgerFormBtn.querySelector('span');
+        if (span) span.textContent = 'Add Entry';
+      }
       if (ledgerEntryId) ledgerEntryId.value = entry.id;
       if (ledgerPersonName) ledgerPersonName.value = entry.personName || '';
       if (ledgerAmount) ledgerAmount.value = entry.amount || '';
@@ -635,7 +643,13 @@
         ledgerMarkSettledImmediate.checked = entry.status === 'SETTLED';
       }
     } else {
-      if (ledgerFormTitle) ledgerFormTitle.textContent = 'Record New Transaction';
+      if (ledgerFormTitle) ledgerFormTitle.textContent = 'Add New Entry';
+      if (ledgerFormBadge) ledgerFormBadge.textContent = '➕ Add Entry';
+      if (toggleLedgerFormBtn) {
+        toggleLedgerFormBtn.classList.add('active');
+        const span = toggleLedgerFormBtn.querySelector('span');
+        if (span) span.textContent = 'Cancel';
+      }
       if (ledgerForm) ledgerForm.reset();
       if (ledgerEntryId) ledgerEntryId.value = '';
       if (ledgerEntryDate) ledgerEntryDate.value = getTodayString();
@@ -652,8 +666,14 @@
     }
 
     ledgerFormContainer.style.display = 'block';
-    ledgerFormContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    if (ledgerPersonName) ledgerPersonName.focus();
+    if (window.innerWidth <= 640 && toggleLedgerFormBtn) {
+      toggleLedgerFormBtn.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      ledgerFormContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    if (ledgerPersonName) {
+      setTimeout(() => ledgerPersonName.focus(), 150);
+    }
   }
 
   function closeForm() {
@@ -661,6 +681,11 @@
     if (ledgerForm) ledgerForm.reset();
     editingEntryId = null;
     if (ledgerFormMessage) ledgerFormMessage.textContent = '';
+    if (toggleLedgerFormBtn) {
+      toggleLedgerFormBtn.classList.remove('active');
+      const span = toggleLedgerFormBtn.querySelector('span');
+      if (span) span.textContent = 'Add Entry';
+    }
   }
 
   async function handleFormSubmit(e) {
