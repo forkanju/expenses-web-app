@@ -445,7 +445,10 @@
               <span class="person-mini-avatar" style="background:${avatar.bg}; color:${avatar.text};">
                 ${getInitials(entry.personName)}
               </span>
-              <strong class="person-name-text">${escapeHtml(entry.personName)}</strong>
+              <div class="person-meta-wrap">
+                <strong class="person-name-text">${escapeHtml(entry.personName)}</strong>
+                <span class="person-mobile-date">${formatDate(entry.entryDate)}</span>
+              </div>
               ${noteIndicator}
             </div>
           </td>
@@ -1148,19 +1151,25 @@
       });
     });
 
-    // Search filter
+    // Search filter with 120ms debounce for mobile performance
+    let searchDebounceTimer = null;
     if (ledgerSearchInput) {
       ledgerSearchInput.addEventListener('input', () => {
-        searchQuery = ledgerSearchInput.value.trim();
+        const val = ledgerSearchInput.value.trim();
         if (ledgerClearSearchBtn) {
-          ledgerClearSearchBtn.style.display = searchQuery ? 'inline-flex' : 'none';
+          ledgerClearSearchBtn.style.display = val ? 'inline-flex' : 'none';
         }
-        renderViews();
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = setTimeout(() => {
+          searchQuery = val;
+          renderViews();
+        }, 120);
       });
     }
 
     if (ledgerClearSearchBtn) {
       ledgerClearSearchBtn.addEventListener('click', () => {
+        clearTimeout(searchDebounceTimer);
         searchQuery = '';
         if (ledgerSearchInput) ledgerSearchInput.value = '';
         ledgerClearSearchBtn.style.display = 'none';
