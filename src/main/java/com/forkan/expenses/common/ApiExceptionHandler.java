@@ -3,6 +3,7 @@ package com.forkan.expenses.common;
 import com.forkan.expenses.expense.ResourceNotFoundException;
 import com.forkan.expenses.category.CategoryInUseException;
 import com.forkan.expenses.category.CategoryNotFoundException;
+import com.forkan.expenses.ledger.LedgerEntryNotFoundException;
 import com.forkan.expenses.trip.exception.TripAccessDeniedException;
 import com.forkan.expenses.trip.exception.TripCategoryNotFoundException;
 import com.forkan.expenses.trip.exception.TripConflictException;
@@ -23,6 +24,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler({
             ResourceNotFoundException.class,
             CategoryNotFoundException.class,
+            LedgerEntryNotFoundException.class,
             TripNotFoundException.class,
             TripMemberNotFoundException.class,
             TripExpenseNotFoundException.class,

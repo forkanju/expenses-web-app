@@ -57,6 +57,18 @@ public class DatabaseIndexMigrationRunner implements ApplicationRunner {
                 recordMigration(4, "Create Trip Manager tables and indexes");
             }
 
+            // Migration V5: Create Personal Ledger module tables and indexes
+            if (!isMigrationApplied(5)) {
+                applyMigrationV5CreatePersonalLedgerTableAndIndexes();
+                recordMigration(5, "Create Personal Ledger module tables and indexes");
+            }
+
+            // Migration V6: Create Ledger Payments for partial settlement and payment history
+            if (!isMigrationApplied(6)) {
+                applyMigrationV6CreateLedgerPaymentsAndPartialSettlement();
+                recordMigration(6, "Create Ledger Payments for partial settlement and payment history");
+            }
+
             log.info("Database versioned migrations completed successfully.");
         } catch (Exception e) {
             log.warn("Versioned database migration warning: {}", e.getMessage());
@@ -329,6 +341,74 @@ public class DatabaseIndexMigrationRunner implements ApplicationRunner {
             log.info("Migration V4: Trip Manager tables and indexes created successfully.");
         } catch (Exception e) {
             log.warn("Migration V4 warning: {}", e.getMessage());
+        }
+    }
+
+    private void applyMigrationV5CreatePersonalLedgerTableAndIndexes() {
+        log.info("Applying Migration V5: Creating Personal Ledger table and indexes...");
+        try {
+            jdbcTemplate.execute(
+                    "CREATE TABLE IF NOT EXISTS ledger_entries (" +
+                    "  id BIGINT AUTO_INCREMENT PRIMARY KEY," +
+                    "  user_id VARCHAR(64) NOT NULL," +
+                    "  person_name VARCHAR(100) NOT NULL," +
+                    "  type VARCHAR(20) NOT NULL," +
+                    "  amount DECIMAL(12, 2) NOT NULL," +
+                    "  entry_date DATE NOT NULL," +
+                    "  due_date DATE NULL," +
+                    "  status VARCHAR(20) NOT NULL DEFAULT 'PENDING'," +
+                    "  note VARCHAR(500) NULL," +
+                    "  settled_date DATE NULL," +
+                    "  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP," +
+                    "  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP" +
+                    ")"
+            );
+
+            executeQuietly("CREATE INDEX idx_ledger_user_id ON ledger_entries (user_id)");
+            executeQuietly("CREATE INDEX idx_ledger_user_date ON ledger_entries (user_id, entry_date)");
+            executeQuietly("CREATE INDEX idx_ledger_user_status ON ledger_entries (user_id, status)");
+
+            log.info("Migration V5: Personal Ledger table and indexes created successfully.");
+        } catch (Exception e) {
+            log.warn("Migration V5 warning: {}", e.getMessage());
+        }
+    }
+
+    private void applyMigrationV6CreateLedgerPaymentsAndPartialSettlement() {
+        log.info("Applying Migration V6: Creating Ledger Payments and partial settlement support...");
+        try {
+            // 1. Add settled_amount column to ledger_entries if not present
+            try {
+                jdbcTemplate.execute("ALTER TABLE ledger_entries ADD COLUMN settled_amount DECIMAL(12, 2) NOT NULL DEFAULT 0.00");
+            } catch (Exception ignored) {
+                // Column might already exist
+            }
+
+            // 2. Create ledger_payments table
+            jdbcTemplate.execute(
+                    "CREATE TABLE IF NOT EXISTS ledger_payments (" +
+                    "  id BIGINT AUTO_INCREMENT PRIMARY KEY," +
+                    "  ledger_entry_id BIGINT NOT NULL," +
+                    "  user_id VARCHAR(64) NOT NULL," +
+                    "  amount DECIMAL(12, 2) NOT NULL," +
+                    "  payment_date DATE NOT NULL," +
+                    "  note VARCHAR(500) NULL," +
+                    "  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP" +
+                    ")"
+            );
+
+            executeQuietly("CREATE INDEX idx_ledger_payment_entry ON ledger_payments (ledger_entry_id)");
+            executeQuietly("CREATE INDEX idx_ledger_payment_user ON ledger_payments (user_id)");
+
+            // 3. For any existing settled entries without settled_amount set, set settled_amount = amount
+            try {
+                jdbcTemplate.execute("UPDATE ledger_entries SET settled_amount = amount WHERE status = 'SETTLED' AND settled_amount = 0.00");
+            } catch (Exception ignored) {
+            }
+
+            log.info("Migration V6: Ledger Payments and partial settlement support applied successfully.");
+        } catch (Exception e) {
+            log.warn("Migration V6 warning: {}", e.getMessage());
         }
     }
 

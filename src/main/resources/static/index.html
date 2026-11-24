@@ -232,6 +232,19 @@
                 </button>
                 <button type="button" class="preset-btn" data-range="all">All Time</button>
             </div>
+
+            <div class="toolbar-ledger-action">
+                <button type="button" class="btn-ledger-trigger" id="openLedgerBtn" aria-haspopup="dialog" title="Personal Ledger: Track payables & receivables (ধার-দেনা হিসাব)">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/>
+                        <path d="M6 6h10"/>
+                        <path d="M6 10h10"/>
+                        <path d="M6 14h6"/>
+                    </svg>
+                    <span>Show Ledger</span>
+                    <span class="ledger-pill-counter" id="ledgerPendingPill" style="display: none;" title="Pending transactions">0</span>
+                </button>
+            </div>
         </div>
 
         <!-- Trips Module Nav Group (Visible when Trips module active) -->
@@ -1515,7 +1528,432 @@
     </div>
 </dialog>
 
+<!-- PERSONAL LEDGER DIALOG (হিসাব খাতা / ধার-দেনা) -->
+<dialog id="ledgerDialog" class="large-dialog ledger-dialog" aria-labelledby="ledgerDialogTitle">
+    <div class="dialog-content ledger-dialog-content">
+        <!-- Dialog Header -->
+        <div class="ledger-dialog-header">
+            <div class="ledger-header-left">
+                <span class="ledger-header-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/>
+                        <path d="M6 6h10"/>
+                        <path d="M6 10h10"/>
+                        <path d="M6 14h6"/>
+                    </svg>
+                </span>
+                <div>
+                    <h2 id="ledgerDialogTitle">Personal Ledger</h2>
+                    <p class="ledger-subtitle">Payables &amp; Receivables Tracking</p>
+                </div>
+            </div>
+            <button type="button" class="btn-close-dialog" id="closeLedgerDialogBtn" aria-label="Close dialog">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Summary KPI Cards -->
+        <div class="ledger-kpi-grid">
+            <div class="ledger-kpi-card receivable-kpi">
+                <div class="kpi-icon-wrap incoming">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="7" y1="17" x2="17" y2="7"/>
+                        <polyline points="7 7 17 7 17 17"/>
+                    </svg>
+                </div>
+                <div class="kpi-body">
+                    <span class="kpi-label">Receivable</span>
+                    <strong class="kpi-value" id="ledgerTotalReceivable">৳0.00</strong>
+                    <span class="kpi-caption" id="ledgerReceivableCount">0 pending entries</span>
+                </div>
+            </div>
+
+            <div class="ledger-kpi-card payable-kpi">
+                <div class="kpi-icon-wrap outgoing">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="17" y1="7" x2="7" y2="17"/>
+                        <polyline points="17 17 7 17 7 7"/>
+                    </svg>
+                </div>
+                <div class="kpi-body">
+                    <span class="kpi-label">Payable</span>
+                    <strong class="kpi-value" id="ledgerTotalPayable">৳0.00</strong>
+                    <span class="kpi-caption" id="ledgerPayableCount">0 pending entries</span>
+                </div>
+            </div>
+
+            <div class="ledger-kpi-card net-kpi">
+                <div class="kpi-icon-wrap balance">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/>
+                        <path d="M12 18V6"/>
+                    </svg>
+                </div>
+                <div class="kpi-body">
+                    <span class="kpi-label">Net Balance (ব্যালেন্স)</span>
+                    <strong class="kpi-value" id="ledgerNetBalance">৳0.00</strong>
+                    <span class="kpi-caption" id="ledgerNetStatus">All settled</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Action Bar: Search Box and Add Entry button on top -->
+        <div class="ledger-top-bar">
+            <div class="ledger-search-box">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"/>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input type="text" id="ledgerSearchInput" placeholder="Search person / note..." autocomplete="off">
+                <button type="button" class="clear-search-btn" id="ledgerClearSearchBtn" style="display: none;" title="Clear search">&times;</button>
+            </div>
+
+            <button type="button" class="submit-button btn-add-ledger-entry" id="toggleLedgerFormBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"/>
+                    <line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+                <span>Add Entry</span>
+            </button>
+        </div>
+
+        <!-- Inline Entry / Edit Form (Collapsible Card) -->
+        <div class="ledger-form-card" id="ledgerFormContainer" style="display: none;">
+            <div class="ledger-form-header">
+                <h3 id="ledgerFormTitle">Record New Transaction</h3>
+                <button type="button" class="close-form-btn" id="cancelLedgerFormTopBtn" title="Cancel">&times;</button>
+            </div>
+            <form id="ledgerForm">
+                <input type="hidden" id="ledgerEntryId" name="id">
+
+                <!-- Type Selector: Receivable vs Payable -->
+                <div class="form-group">
+                    <label class="form-label-strong">Transaction Type<span class="required-star">*</span></label>
+                    <div class="ledger-type-selector">
+                        <label class="type-option type-receivable">
+                            <input type="radio" name="ledgerType" value="RECEIVABLE" checked>
+                            <div class="type-pill-box">
+                                <span class="type-dot green-dot"></span>
+                                <div class="type-texts">
+                                    <strong>Receivable</strong>
+                                    <small>Money to receive • Lent</small>
+                                </div>
+                            </div>
+                        </label>
+                        <label class="type-option type-payable">
+                            <input type="radio" name="ledgerType" value="PAYABLE">
+                            <div class="type-pill-box">
+                                <span class="type-dot red-dot"></span>
+                                <div class="type-texts">
+                                    <strong>Payable</strong>
+                                    <small>Money to give • Borrowed</small>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Fields Grid -->
+                <div class="two-columns">
+                    <div class="form-group">
+                        <label for="ledgerPersonName">Person Name<span class="required-star">*</span></label>
+                        <input type="text" id="ledgerPersonName" name="personName" list="ledgerPersonDatalist" placeholder="e.g. Rahim, Farhan" required maxlength="100">
+                        <datalist id="ledgerPersonDatalist"></datalist>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="ledgerAmount">Amount (BDT)<span class="required-star">*</span></label>
+                        <div class="input-with-prefix">
+                            <span class="currency-prefix">৳</span>
+                            <input type="number" id="ledgerAmount" name="amount" min="0.01" step="0.01" placeholder="0.00" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="two-columns">
+                    <div class="form-group">
+                        <label for="ledgerEntryDate">Date<span class="required-star">*</span></label>
+                        <input type="date" id="ledgerEntryDate" name="entryDate" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="ledgerDueDate">Due Date <span class="label-optional">(optional)</span></label>
+                        <input type="date" id="ledgerDueDate" name="dueDate">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="ledgerNote">Note / Description <span class="label-optional">(optional)</span></label>
+                    <input type="text" id="ledgerNote" name="note" placeholder="e.g. Dinner bill split, emergency loan" maxlength="500">
+                </div>
+
+                <div class="form-group-checkbox" id="ledgerStatusCheckboxGroup">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="ledgerMarkSettledImmediate">
+                        <span>Already Settled / Paid</span>
+                    </label>
+                </div>
+
+                <div class="ledger-form-actions">
+                    <button type="button" class="cancel-button" id="cancelLedgerFormBtn">Cancel</button>
+                    <button type="submit" class="submit-button" id="saveLedgerEntryBtn">Save Entry</button>
+                </div>
+                <p class="message" id="ledgerFormMessage" role="status"></p>
+            </form>
+        </div>
+
+        <!-- Date-wise Entries List -->
+        <div class="ledger-view-panel active" id="ledgerEntriesPanel">
+            <!-- Filter Chips (Directly attached above the table) -->
+            <div class="ledger-filters" id="ledgerFilterRow">
+                <button type="button" class="ledger-filter-pill active" data-filter="ALL">All Entries</button>
+                <button type="button" class="ledger-filter-pill" data-filter="RECEIVABLE">🟢 Receivable</button>
+                <button type="button" class="ledger-filter-pill" data-filter="PAYABLE">🔴 Payable</button>
+                <button type="button" class="ledger-filter-pill" data-filter="PENDING">⏳ Pending Only</button>
+                <button type="button" class="ledger-filter-pill" data-filter="PARTIALLY_SETTLED">🔄 Partial</button>
+                <button type="button" class="ledger-filter-pill" data-filter="SETTLED">✅ Settled</button>
+            </div>
+
+            <div class="ledger-entries-container" id="ledgerEntriesContainer">
+                <!-- Dynamically populated entries -->
+            </div>
+        </div>
+
+        <!-- Dialog Footer -->
+        <div class="ledger-dialog-footer">
+            <span class="ledger-footer-stats" id="ledgerFooterStats">0 entries</span>
+            <button type="button" class="cancel-button" id="closeLedgerDialogBottomBtn">Close</button>
+        </div>
+
+        <!-- Slide-over Entry Details & Actions Drawer (Sidebar) -->
+        <aside class="ledger-side-drawer" id="ledgerSideDrawer" aria-hidden="true">
+            <div class="drawer-header">
+                <div class="drawer-header-left">
+                    <span class="drawer-avatar" id="drawerPersonAvatar">?</span>
+                    <div class="drawer-title-meta">
+                        <h3 class="drawer-person-name" id="drawerPersonName">—</h3>
+                        <div class="drawer-badges-row">
+                            <span class="ledger-badge badge-receivable" id="drawerTypeBadge">Receivable</span>
+                            <span class="status-badge pending" id="drawerStatusBadge">Pending</span>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close-drawer" id="closeLedgerDrawerBtn" title="Close details">&times;</button>
+            </div>
+
+            <div class="drawer-body">
+                <!-- Balance Breakdown Card -->
+                <div class="drawer-card drawer-amount-card">
+                    <div class="drawer-amt-row">
+                        <span class="drawer-amt-lbl">Total Amount</span>
+                        <strong class="drawer-amt-val" id="drawerTotalAmount">৳0.00</strong>
+                    </div>
+                    <div class="drawer-amt-row">
+                        <span class="drawer-amt-lbl">Remaining Due</span>
+                        <strong class="drawer-amt-val text-danger" id="drawerDueAmount">৳0.00</strong>
+                    </div>
+                    <div class="drawer-amt-row">
+                        <span class="drawer-amt-lbl">Already Settled</span>
+                        <strong class="drawer-amt-val text-success" id="drawerSettledAmount">৳0.00</strong>
+                    </div>
+                    <div class="drawer-progress-track" title="Settlement Progress">
+                        <div class="drawer-progress-bar" id="drawerProgressBar" style="width: 0%;"></div>
+                    </div>
+                </div>
+
+                <!-- Dates & Schedule Info -->
+                <div class="drawer-section">
+                    <h4 class="drawer-section-title">Schedule</h4>
+                    <div class="drawer-info-grid">
+                        <div class="drawer-info-item">
+                            <span class="info-lbl">Date:</span>
+                            <strong class="info-val" id="drawerEntryDate">—</strong>
+                        </div>
+                        <div class="drawer-info-item">
+                            <span class="info-lbl">Due Date:</span>
+                            <strong class="info-val" id="drawerDueDate">None</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Note / Description Box -->
+                <div class="drawer-section">
+                    <h4 class="drawer-section-title">Note / Description</h4>
+                    <div class="drawer-note-box" id="drawerNoteBox">No note provided</div>
+                </div>
+
+                <!-- Actions Section -->
+                <div class="drawer-section">
+                    <h4 class="drawer-section-title">Actions</h4>
+                    <div class="drawer-actions-list">
+                        <button type="button" class="drawer-action-btn btn-action-payment" id="drawerPaymentBtn">
+                            <span class="action-btn-icon">৳</span>
+                            <div class="action-btn-texts">
+                                <strong id="drawerPaymentTitle">Record Settlement / Payment</strong>
+                                <small id="drawerPaymentSubtitle">Add partial payment or view history</small>
+                            </div>
+                        </button>
+
+                        <button type="button" class="drawer-action-btn" id="drawerSettleToggleBtn">
+                            <span class="action-btn-icon" id="drawerSettleIcon">✓</span>
+                            <div class="action-btn-texts">
+                                <strong id="drawerSettleTitle">Mark as Settled</strong>
+                                <small id="drawerSettleSubtitle">One-click full settlement</small>
+                            </div>
+                        </button>
+
+                        <button type="button" class="drawer-action-btn" id="drawerEditBtn">
+                            <span class="action-btn-icon">✎</span>
+                            <div class="action-btn-texts">
+                                <strong>Edit Entry</strong>
+                                <small>Modify amount, person, date or note</small>
+                            </div>
+                        </button>
+
+                        <button type="button" class="drawer-action-btn btn-action-delete" id="drawerDeleteBtn">
+                            <span class="action-btn-icon">✕</span>
+                            <div class="action-btn-texts">
+                                <strong>Delete Entry</strong>
+                                <small>Remove entry and all its payments</small>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+        <div class="ledger-drawer-backdrop" id="ledgerDrawerBackdrop"></div>
+    </div>
+</dialog>
+
+<!-- LEDGER PARTIAL SETTLEMENT & HISTORY MODAL DIALOG -->
+<dialog id="ledgerPaymentDialog" class="ledger-payment-dialog" aria-labelledby="ledgerPaymentDialogTitle">
+    <div class="dialog-content payment-dialog-content">
+        <div class="ledger-dialog-header">
+            <div class="ledger-header-left">
+                <span class="ledger-header-icon payment-header-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                </span>
+                <div>
+                    <h2 id="ledgerPaymentDialogTitle">Settlement &amp; Payments</h2>
+                    <p class="ledger-subtitle" id="ledgerPaymentDialogSubtitle">Record partial payment &amp; track history</p>
+                </div>
+            </div>
+            <button type="button" class="btn-close-dialog" id="closePaymentDialogBtn" aria-label="Close dialog">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Context Overview Box -->
+        <div class="payment-context-card" id="paymentContextCard">
+            <div class="context-top-row">
+                <div class="context-person-info">
+                    <span class="context-label" id="contextTypeLabel">Transaction with</span>
+                    <strong class="context-person-name" id="contextPersonName">—</strong>
+                </div>
+                <span class="context-type-badge" id="contextTypeBadge">—</span>
+            </div>
+            <div class="context-amounts-grid">
+                <div class="context-amount-item">
+                    <span class="amt-lbl">Total Amount</span>
+                    <strong class="amt-val" id="contextTotalAmount">৳0.00</strong>
+                </div>
+                <div class="context-amount-item">
+                    <span class="amt-lbl">Already Settled</span>
+                    <strong class="amt-val text-success" id="contextSettledAmount">৳0.00</strong>
+                </div>
+                <div class="context-amount-item">
+                    <span class="amt-lbl">Remaining Due</span>
+                    <strong class="amt-val text-danger" id="contextRemainingAmount">৳0.00</strong>
+                </div>
+            </div>
+            <!-- Progress Bar -->
+            <div class="payment-progress-wrap">
+                <div class="payment-progress-bar">
+                    <div class="payment-progress-fill" id="contextProgressFill" style="width: 0%;"></div>
+                </div>
+                <span class="payment-progress-text" id="contextProgressText">0% settled</span>
+            </div>
+        </div>
+
+        <!-- Add Payment Form (if remaining > 0) -->
+        <div class="record-payment-section" id="recordPaymentSection">
+            <h3 class="section-subheading">Record Settlement (পরিশোধ / আদায়)</h3>
+            <form id="recordPaymentForm">
+                <input type="hidden" id="paymentLedgerEntryId">
+
+                <div class="form-group">
+                    <label for="paymentAmount">Payment Amount (BDT)<span class="required-star">*</span></label>
+                    <div class="input-with-prefix">
+                        <span class="currency-prefix">৳</span>
+                        <input type="number" id="paymentAmount" name="amount" min="0.01" step="0.01" placeholder="0.00" required>
+                    </div>
+                    <!-- Quick Amount Chips -->
+                    <div class="quick-amount-chips" id="quickAmountChips">
+                        <button type="button" class="quick-chip-btn" data-ratio="1.0">Full Due (<span id="chipFullDueText">৳0</span>)</button>
+                        <button type="button" class="quick-chip-btn" data-ratio="0.5">50% (<span id="chipHalfDueText">৳0</span>)</button>
+                        <button type="button" class="quick-chip-btn" data-ratio="0.25">25% (<span id="chipQuarterDueText">৳0</span>)</button>
+                    </div>
+                </div>
+
+                <div class="two-columns">
+                    <div class="form-group">
+                        <label for="paymentDate">Payment Date<span class="required-star">*</span></label>
+                        <input type="date" id="paymentDate" name="paymentDate" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="paymentNote">Payment Method / Note <span class="label-optional">(optional)</span></label>
+                        <input type="text" id="paymentNote" name="note" placeholder="e.g. bKash, Cash, Nagad, Bank transfer" maxlength="500">
+                    </div>
+                </div>
+
+                <div class="dialog-actions">
+                    <button type="submit" class="submit-button" id="savePaymentBtn">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>Record Payment</span>
+                    </button>
+                </div>
+                <p class="message" id="paymentFormMessage" role="status"></p>
+            </form>
+        </div>
+
+        <!-- Fully Settled Notice (when remaining == 0) -->
+        <div class="fully-settled-box" id="fullySettledBox" style="display: none;">
+            <div class="settled-icon-circle">✓</div>
+            <div>
+                <h4>All Dues Fully Settled</h4>
+                <p>This transaction has been 100% paid and closed.</p>
+            </div>
+        </div>
+
+        <!-- Payment History Timeline -->
+        <div class="payment-history-section">
+            <h3 class="section-subheading">Payment &amp; Settlement History (<span id="historyCount">0</span>)</h3>
+            <div class="payment-history-list" id="paymentHistoryList">
+                <!-- Dynamically populated payment records -->
+            </div>
+        </div>
+
+        <div class="dialog-actions" style="margin-top: 10px; border-top: 1px solid var(--border-subtle); padding-top: 12px;">
+            <button type="button" class="cancel-button" id="closePaymentDialogBottomBtn">Close</button>
+        </div>
+    </div>
+</dialog>
+
 <script src="/app.js?v=35"></script>
 <script src="/trip.js?v=35"></script>
+<script src="/ledger.js?v=1"></script>
 </body>
 </html>
