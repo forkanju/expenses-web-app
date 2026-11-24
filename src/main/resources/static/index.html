@@ -1613,9 +1613,13 @@
             </div>
 
             <button type="button" class="submit-button btn-add-ledger-entry" id="toggleLedgerFormBtn">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <svg class="btn-icon-add" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="12" y1="5" x2="12" y2="19"/>
                     <line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+                <svg class="btn-icon-cancel" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
                 </svg>
                 <span>Add Entry</span>
             </button>
@@ -1702,7 +1706,13 @@
                 </div>
 
                 <div class="ledger-form-actions">
-                    <button type="button" class="cancel-button" id="cancelLedgerFormBtn">Cancel</button>
+                    <button type="button" class="cancel-button btn-cancel-ledger" id="cancelLedgerFormBtn">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18"/>
+                            <line x1="6" y1="6" x2="18" y2="18"/>
+                        </svg>
+                        <span>Cancel</span>
+                    </button>
                     <button type="submit" class="submit-button" id="saveLedgerEntryBtn">Save Entry</button>
                 </div>
                 <p class="message" id="ledgerFormMessage" role="status"></p>

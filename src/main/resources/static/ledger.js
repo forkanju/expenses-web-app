@@ -686,9 +686,9 @@
       if (ledgerFormTitle) ledgerFormTitle.textContent = 'Edit Ledger Transaction';
       if (ledgerFormBadge) ledgerFormBadge.textContent = '✏️ Edit Entry';
       if (toggleLedgerFormBtn) {
-        toggleLedgerFormBtn.classList.remove('active');
+        toggleLedgerFormBtn.classList.add('active');
         const span = toggleLedgerFormBtn.querySelector('span');
-        if (span) span.textContent = 'Add Entry';
+        if (span) span.textContent = 'Cancel';
       }
       if (ledgerEntryId) ledgerEntryId.value = entry.id;
       if (ledgerPersonName) ledgerPersonName.value = entry.personName || '';
@@ -1377,7 +1377,7 @@
     // Toggle Add Entry Form
     if (toggleLedgerFormBtn) {
       toggleLedgerFormBtn.addEventListener('click', () => {
-        if (ledgerFormContainer && ledgerFormContainer.style.display !== 'none' && !editingEntryId) {
+        if (ledgerFormContainer && ledgerFormContainer.style.display !== 'none') {
           closeForm();
         } else {
           openForm();

@@ -4952,13 +4952,38 @@ dialog.ledger-dialog[open] {
   box-sizing: border-box !important;
   width: auto !important;
   margin: 0 !important;
+  transition: all 0.2s ease !important;
+}
+
+.btn-add-ledger-entry .btn-icon-cancel {
+  display: none !important;
+}
+
+.btn-add-ledger-entry .btn-icon-add {
+  display: inline-block !important;
 }
 
 .btn-add-ledger-entry.active {
-  background: #044e4a !important;
+  background: #dc2626 !important;
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%) !important;
   color: #ffffff !important;
-  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.35) !important;
-  border-color: #044e4a !important;
+  border-color: #dc2626 !important;
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.3) !important;
+}
+
+.btn-add-ledger-entry.active:hover {
+  background: #b91c1c !important;
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%) !important;
+  border-color: #b91c1c !important;
+  box-shadow: 0 4px 12px rgba(185, 28, 28, 0.4) !important;
+}
+
+.btn-add-ledger-entry.active .btn-icon-add {
+  display: none !important;
+}
+
+.btn-add-ledger-entry.active .btn-icon-cancel {
+  display: inline-block !important;
 }
 
 /* Collapsible Form Card */
@@ -5109,6 +5134,24 @@ dialog.ledger-dialog[open] {
   justify-content: flex-end;
   gap: 10px;
   margin-top: 14px;
+}
+
+.ledger-form-actions .btn-cancel-ledger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #dc2626 !important;
+  border: 1.5px solid #fecaca !important;
+  background: #fef2f2 !important;
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+
+.ledger-form-actions .btn-cancel-ledger:hover {
+  background: #fee2e2 !important;
+  color: #b91c1c !important;
+  border-color: #f87171 !important;
 }
 
 /* Ledger Table */
