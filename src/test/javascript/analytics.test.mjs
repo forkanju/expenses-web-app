@@ -416,6 +416,23 @@ describe('Project-Wise Expense Manager Configuration & DOM Structure', () => {
     assert.ok(appJs.includes('/api/projects'), 'app.js must integrate with /api/projects');
     assert.ok(!appJs.includes("applyDateFilterPreset('this-month')"), 'app.js must not force "this-month" preset on startup');
   });
+
+  test('new projects use the current month without showing the month field', () => {
+    const htmlPath = path.resolve(process.cwd(), 'src/main/resources/static/index.html');
+    const appJsPath = path.resolve(process.cwd(), 'src/main/resources/static/app.js');
+    const html = fs.readFileSync(htmlPath, 'utf8');
+    const appJs = fs.readFileSync(appJsPath, 'utf8');
+
+    assert.ok(html.includes('id="projectMonthFieldWrap"'), 'month field must remain available for editing projects');
+    assert.ok(
+      appJs.includes("projectMonthFieldWrap.style.display = 'none'"),
+      'month field must be hidden when creating a project'
+    );
+    assert.ok(
+      appJs.includes('projectMonth: editingId ? projectMonthInput.value : getCurrentMonthKey()'),
+      'new projects must always use the current month'
+    );
+  });
 });
 
 describe('Trip Card Financial Summary Display (Total Cost, Paid Upfront and Share Cost)', () => {

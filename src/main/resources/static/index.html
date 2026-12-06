@@ -1141,7 +1141,7 @@
                 </span>
                 <h2 id="projectDialogTitle">Create New Project</h2>
             </div>
-            <p id="projectDialogSubtitle">Organize expenses into projects. You can create multiple projects in any month.</p>
+            <p id="projectDialogSubtitle">New projects are automatically assigned to the current month.</p>
         </div>
         <form id="projectForm">
             <input type="hidden" id="projectIdInput" name="id">
@@ -1149,8 +1149,8 @@
                 <label for="projectNameInput">Project Name<span class="required-star">*</span></label>
                 <input id="projectNameInput" name="name" placeholder="e.g. Home Expenses, Office, Renovation" required maxlength="100">
             </div>
-            <div class="two-columns">
-                <div class="form-group">
+            <div class="two-columns" id="projectMonthBudgetFields">
+                <div class="form-group" id="projectMonthFieldWrap">
                     <label for="projectMonthInput">Month<span class="required-star">*</span></label>
                     <input id="projectMonthInput" name="projectMonth" type="month" required>
                 </div>

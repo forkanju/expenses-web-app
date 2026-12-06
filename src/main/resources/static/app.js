@@ -34,6 +34,8 @@ const projectForm = document.querySelector('#projectForm');
 const projectIdInput = document.querySelector('#projectIdInput');
 const projectNameInput = document.querySelector('#projectNameInput');
 const projectMonthInput = document.querySelector('#projectMonthInput');
+const projectMonthFieldWrap = document.querySelector('#projectMonthFieldWrap');
+const projectMonthBudgetFields = document.querySelector('#projectMonthBudgetFields');
 const projectBudgetInput = document.querySelector('#projectBudgetInput');
 const projectStatusFieldWrap = document.querySelector('#projectStatusFieldWrap');
 const projectStatusSelect = document.querySelector('#projectStatusSelect');
@@ -1632,6 +1634,9 @@ function openProjectModal(projectToEdit = null, context = 'toolbar') {
     projectIdInput.value = projectToEdit.id;
     projectNameInput.value = projectToEdit.name || '';
     projectMonthInput.value = projectToEdit.projectMonth || getCurrentMonthKey();
+    if (projectMonthFieldWrap) projectMonthFieldWrap.style.display = '';
+    if (projectMonthInput) projectMonthInput.required = true;
+    if (projectMonthBudgetFields) projectMonthBudgetFields.style.gridTemplateColumns = '';
     if (projectBudgetInput) {
       projectBudgetInput.value = (projectToEdit.budget !== null && projectToEdit.budget !== undefined) ? projectToEdit.budget : '';
     }
@@ -1640,11 +1645,14 @@ function openProjectModal(projectToEdit = null, context = 'toolbar') {
     projectDescriptionInput.value = projectToEdit.description || '';
   } else {
     projectDialogTitle.textContent = 'Create New Project';
-    projectDialogSubtitle.textContent = 'Organize expenses into projects. You can create multiple projects in any month.';
+    projectDialogSubtitle.textContent = 'New projects are automatically assigned to the current month.';
     saveProjectSubmitBtn.textContent = 'Create Project';
     projectIdInput.value = '';
     projectNameInput.value = '';
-    projectMonthInput.value = (projectMonthFilter && projectMonthFilter.value) ? projectMonthFilter.value : getCurrentMonthKey();
+    projectMonthInput.value = getCurrentMonthKey();
+    if (projectMonthFieldWrap) projectMonthFieldWrap.style.display = 'none';
+    if (projectMonthInput) projectMonthInput.required = false;
+    if (projectMonthBudgetFields) projectMonthBudgetFields.style.gridTemplateColumns = '1fr';
     if (projectBudgetInput) projectBudgetInput.value = '';
     if (projectStatusFieldWrap) projectStatusFieldWrap.style.display = 'none';
     if (projectStatusSelect) projectStatusSelect.value = 'ACTIVE';
@@ -1908,7 +1916,7 @@ if (projectForm) {
     const rawBudget = projectBudgetInput ? projectBudgetInput.value.trim() : '';
     const payload = {
       name: projectNameInput.value.trim(),
-      projectMonth: projectMonthInput.value,
+      projectMonth: editingId ? projectMonthInput.value : getCurrentMonthKey(),
       description: projectDescriptionInput.value.trim(),
       budget: rawBudget !== '' ? Number(rawBudget) : null,
       status: editingId && projectStatusSelect ? projectStatusSelect.value : 'ACTIVE'
