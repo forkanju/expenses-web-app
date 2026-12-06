@@ -8,270 +8,301 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
           rel="stylesheet">
-    <link rel="stylesheet" href="/styles.css?v=35">
+    <link rel="stylesheet" href="/styles.css?v=42">
 </head>
 <body>
 <!-- Floating Toast Notifications Container -->
 <div id="toastContainer" class="toast-container" aria-live="assertive"></div>
 
-<main class="app-shell">
-    <!-- Redesigned Finance Hub Header -->
-    <header class="app-header">
-        <!-- Top Row: Finance Hub Brand, Module Switcher, Date & User Profile -->
-        <div class="header-top-row">
-            <div class="brand-and-switcher">
-                <div class="finance-hub-brand">
-                    <div class="brand-logo-icon">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                             stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="2" y="4" width="20" height="16" rx="3"/>
-                            <path d="M12 8v8"/>
-                            <path d="m8.5 12 7 0"/>
-                            <circle cx="12" cy="12" r="2.5" fill="currentColor"/>
-                        </svg>
-                    </div>
-                    <div class="brand-text-wrap">
-                        <span class="brand-name">Finance Hub</span>
-                        <span class="brand-tagline">Personal & Shared Finances</span>
-                    </div>
-                </div>
-
-                <!-- Module Switcher -->
-                <nav class="module-switcher" role="tablist" aria-label="Select Finance Hub Module">
-                    <button type="button" class="module-switch-btn active" id="moduleSwitchExpenses" role="tab"
-                            aria-selected="true" data-module="expenses" title="Switch to Expense Tracker">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/>
-                            <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
-                        </svg>
-                        <span>Expense Tracker</span>
-                    </button>
-                    <button type="button" class="module-switch-btn" id="moduleSwitchTrips" role="tab"
-                            aria-selected="false" data-module="trips" title="Switch to Trip Manager">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="10"/>
-                            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
-                        </svg>
-                        <span>Trip Manager</span>
-                    </button>
-                </nav>
-            </div>
-
-            <div class="header-right">
-                <div class="today-badge">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                         stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                        <line x1="16" y1="2" x2="16" y2="6"/>
-                        <line x1="8" y1="2" x2="8" y2="6"/>
-                        <line x1="3" y1="10" x2="21" y2="10"/>
-                    </svg>
-                    <span id="today"></span>
-                </div>
-                <a href="/login" id="loginLinkBtn" class="header-login-btn" style="display: none;">
-                    <svg width="15" height="15" viewBox="0 0 24 24">
-                        <path fill="#4285F4"
-                              d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                        <path fill="#34A853"
-                              d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                        <path fill="#FBBC05"
-                              d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                        <path fill="#EA4335"
-                              d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-                    </svg>
-                    <span>Sign In</span>
-                </a>
-                <!-- Compact Profile Trigger & Modern Dropdown Card -->
-                <div class="profile-dropdown-wrapper" id="profileDropdownWrapper" style="display: none;">
-                    <button type="button" id="userProfile" class="profile-trigger-btn" aria-haspopup="dialog"
-                            aria-expanded="false" aria-controls="profileCard" title="View account profile">
-                        <div class="trigger-avatar-wrapper">
-                            <img id="userAvatar" class="trigger-avatar" alt="Avatar" src=""/>
-                            <span class="trigger-online-dot"></span>
-                        </div>
-                        <span id="userName" class="trigger-user-name">User</span>
-                        <svg class="trigger-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none"
-                             stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="6 9 12 15 18 9"/>
-                        </svg>
-                    </button>
-
-                    <!-- Expanded Modern Profile Card / Popover -->
-                    <div id="profileCard" class="profile-dropdown-card" role="dialog" aria-modal="false"
-                         aria-labelledby="cardUserName" aria-hidden="true">
-                        <!-- Header: Avatar, Full Name, Email, Google Badge -->
-                        <div class="card-header">
-                            <div class="card-avatar-wrapper">
-                                <img id="cardUserAvatar" class="card-avatar" alt="Profile" src=""/>
-                                <span class="card-online-dot" title="Active"></span>
-                            </div>
-                            <h3 id="cardUserName" class="card-user-name">User</h3>
-                            <p id="cardUserEmail" class="card-user-email">user@example.com</p>
-                            <div class="card-provider-badge">
-                                <svg width="12" height="12" viewBox="0 0 24 24">
-                                    <path fill="#4285F4"
-                                          d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                                    <path fill="#34A853"
-                                          d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                                    <path fill="#FBBC05"
-                                          d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                                    <path fill="#EA4335"
-                                          d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-                                </svg>
-                                <span>Google Account</span>
-                            </div>
-                        </div>
-
-                        <!-- Profile Details Section -->
-                        <div class="card-details-section">
-                            <div class="card-detail-item">
-                                <span class="detail-label">Status</span>
-                                <span class="detail-value status-active">
-                    <span class="status-dot"></span> Active
-                  </span>
-                            </div>
-                            <div class="card-detail-item">
-                                <span class="detail-label">Email Verified</span>
-                                <span id="cardEmailVerified" class="detail-value verified-badge">
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
-                         stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                    Verified
-                  </span>
-                            </div>
-                            <div class="card-detail-item">
-                                <span class="detail-label">User ID</span>
-                                <span id="cardUserId" class="detail-value code-font">#1</span>
-                            </div>
-                        </div>
-
-                        <!-- Quick Spending Stats -->
-                        <div class="card-stats-row">
-                            <div class="card-stat-box">
-                                <span class="stat-label">Total Expenses</span>
-                                <span id="cardTotalAmount" class="stat-number">৳0.00</span>
-                            </div>
-                            <div class="card-stat-box">
-                                <span class="stat-label">Transactions</span>
-                                <span id="cardTotalItems" class="stat-number">0</span>
-                            </div>
-                        </div>
-
-                        <!-- Footer: Logout Action -->
-                        <div class="card-footer">
-                            <a href="/api/auth/logout" id="cardLogoutBtn" class="card-logout-btn"
-                               title="Sign out of your account">
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                     stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                                    <polyline points="16 17 21 12 16 7"/>
-                                    <line x1="21" y1="12" x2="9" y2="12"/>
-                                </svg>
-                                <span>Logout</span>
-                            </a>
-                        </div>
-                    </div>
-                </div>
+<div class="app-shell">
+    <!-- Clean Top Navbar (Screenshot Format) -->
+    <header class="app-topbar">
+        <div class="topbar-left">
+            <div class="topbar-brand">
+                <div class="topbar-brand-icon" id="topbarBrandIcon" aria-hidden="true">E</div>
+                <h1 id="moduleHeaderTitle" class="topbar-brand-title">Expense Tracker</h1>
             </div>
         </div>
 
-        <!-- Main Header: Dynamic Module Title, Subtitle & Badge -->
-        <div class="header-content">
-            <div class="brand-badge" id="moduleBrandBadge">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                     stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
-                </svg>
-                <span id="moduleBrandBadgeText">FINANCE HUB</span>
-            </div>
-            <h1 id="moduleHeaderTitle">Expense Tracker</h1>
-            <p class="subtitle" id="moduleHeaderSubtitle">Keep your everyday spending clear, organized, and under
-                control.</p>
-        </div>
-    </header>
-
-    <!-- Navigation / View Tabs & Quick Date Presets -->
-    <div class="toolbar-row">
-        <!-- Expenses Module Nav Group -->
-        <div class="module-nav-group active" id="expensesNavGroup">
-            <nav class="view-switcher" role="tablist" aria-label="Expense Views">
-                <button type="button" class="view-btn active" id="viewDashboardBtn" role="tab" aria-selected="true"
-                        aria-controls="dashboardSection">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                         stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="3" width="7" height="7"/>
-                        <rect x="14" y="3" width="7" height="7"/>
-                        <rect x="14" y="14" width="7" height="7"/>
-                        <rect x="3" y="14" width="7" height="7"/>
+        <div class="topbar-right">
+            <!-- Module Switcher -->
+            <nav class="module-switcher" role="tablist" aria-label="Select Finance Hub Module">
+                <button type="button" class="module-switch-btn active" id="moduleSwitchExpenses" role="tab"
+                        aria-selected="true" data-module="expenses" title="Switch to Expense Tracker">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/>
+                        <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
                     </svg>
-                    <span>Dashboard & Reports</span>
+                    <span>Expense Tracker</span>
                 </button>
-                <button type="button" class="view-btn" id="viewExpensesBtn" role="tab" aria-selected="false"
-                        aria-controls="expensesSection">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                         stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                        <polyline points="14 2 14 8 20 8"/>
-                        <line x1="16" y1="13" x2="8" y2="13"/>
-                        <line x1="16" y1="17" x2="8" y2="17"/>
-                    </svg>
-                    <span>Manage Expenses</span>
-                </button>
-            </nav>
-
-            <div class="quick-presets" id="quickDatePresets" aria-label="Quick Date Range Filters">
-                <button type="button" class="preset-btn active" data-range="this-month"
-                        title="1st of month through Today">This Month
-                </button>
-                <button type="button" class="preset-btn" data-range="this-week" title="Sunday through Today">This Week
-                </button>
-                <!--          <button type="button" class="preset-btn" data-range="last-30" title="Last 30 calendar days through Today">Last 30 Days</button>-->
-                <button type="button" class="preset-btn" data-range="this-year" title="1st of year through Today">This
-                    Year
-                </button>
-                <button type="button" class="preset-btn" data-range="all">All Time</button>
-            </div>
-
-            <div class="toolbar-ledger-action">
-                <button type="button" class="btn-ledger-trigger" id="openLedgerBtn" aria-haspopup="dialog" title="Personal Ledger: Track payables & receivables (ধার-দেনা হিসাব)">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/>
-                        <path d="M6 6h10"/>
-                        <path d="M6 10h10"/>
-                        <path d="M6 14h6"/>
-                    </svg>
-                    <span>Show Ledger</span>
-                    <span class="ledger-pill-counter" id="ledgerPendingPill" style="display: none;" title="Pending transactions">0</span>
-                </button>
-            </div>
-        </div>
-
-        <!-- Trips Module Nav Group (Visible when Trips module active) -->
-        <div class="module-nav-group" id="tripsNavGroup" style="display: none;">
-            <nav class="view-switcher" role="tablist" aria-label="Trip Views">
-                <button type="button" class="view-btn active" id="viewTripsBtn" role="tab" aria-selected="true"
-                        aria-controls="tripsSection">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                         stroke-linecap="round" stroke-linejoin="round">
+                <button type="button" class="module-switch-btn" id="moduleSwitchTrips" role="tab"
+                        aria-selected="false" data-module="trips" title="Switch to Trip Manager">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="10"/>
                         <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
                     </svg>
-                    <span>My Trips</span>
+                    <span>Trip Manager</span>
                 </button>
             </nav>
+
+            <button type="button" class="btn-ledger-trigger" id="openLedgerBtn" aria-haspopup="dialog"
+                    title="Personal Ledger: Track payables & receivables (ধার-দেনা হিসাব)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/>
+                    <path d="M6 6h10"/>
+                    <path d="M6 10h10"/>
+                    <path d="M6 14h6"/>
+                </svg>
+                <span>Show Ledger</span>
+                <span class="ledger-pill-counter" id="ledgerPendingPill" style="display: none;"
+                      title="Pending transactions">0</span>
+            </button>
+
+            <div class="today-badge">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                    <line x1="16" y1="2" x2="16" y2="6"/>
+                    <line x1="8" y1="2" x2="8" y2="6"/>
+                    <line x1="3" y1="10" x2="21" y2="10"/>
+                </svg>
+                <span id="today"></span>
+            </div>
+
+            <a href="/login" id="loginLinkBtn" class="header-login-btn" style="display: none;">
+                <svg width="15" height="15" viewBox="0 0 24 24">
+                    <path fill="#4285F4"
+                          d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                    <path fill="#34A853"
+                          d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                    <path fill="#FBBC05"
+                          d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                    <path fill="#EA4335"
+                          d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                </svg>
+                <span>Sign In</span>
+            </a>
+
+            <!-- Compact Profile Trigger & Modern Dropdown Card -->
+            <div class="profile-dropdown-wrapper" id="profileDropdownWrapper" style="display: none;">
+                <button type="button" id="userProfile" class="profile-trigger-btn" aria-haspopup="dialog"
+                        aria-expanded="false" aria-controls="profileCard" title="View account profile">
+                    <div class="trigger-avatar-wrapper">
+                        <img id="userAvatar" class="trigger-avatar" alt="Avatar" src=""/>
+                        <span class="trigger-online-dot"></span>
+                    </div>
+                    <span id="userName" class="trigger-user-name">User</span>
+                    <svg class="trigger-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </button>
+
+                <!-- Expanded Modern Profile Card / Popover -->
+                <div id="profileCard" class="profile-dropdown-card" role="dialog" aria-modal="false"
+                     aria-labelledby="cardUserName" aria-hidden="true">
+                    <!-- Header: Avatar, Full Name, Email, Google Badge -->
+                    <div class="card-header">
+                        <div class="card-avatar-wrapper">
+                            <img id="cardUserAvatar" class="card-avatar" alt="Profile" src=""/>
+                            <span class="card-online-dot" title="Active"></span>
+                        </div>
+                        <h3 id="cardUserName" class="card-user-name">User</h3>
+                        <p id="cardUserEmail" class="card-user-email">user@example.com</p>
+                        <div class="card-provider-badge">
+                            <svg width="12" height="12" viewBox="0 0 24 24">
+                                <path fill="#4285F4"
+                                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                                <path fill="#34A853"
+                                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                                <path fill="#FBBC05"
+                                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                                <path fill="#EA4335"
+                                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                            </svg>
+                            <span>Google Account</span>
+                        </div>
+                    </div>
+
+                    <!-- Profile Details Section -->
+                    <div class="card-details-section">
+                        <div class="card-detail-item">
+                            <span class="detail-label">Status</span>
+                            <span class="detail-value status-active">
+                                <span class="status-dot"></span> Active
+                            </span>
+                        </div>
+                        <div class="card-detail-item">
+                            <span class="detail-label">Email Verified</span>
+                            <span id="cardEmailVerified" class="detail-value verified-badge">
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                                     stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                Verified
+                            </span>
+                        </div>
+                        <div class="card-detail-item">
+                            <span class="detail-label">User ID</span>
+                            <span id="cardUserId" class="detail-value code-font">#1</span>
+                        </div>
+                    </div>
+
+                    <!-- Quick Spending Stats -->
+                    <div class="card-stats-row">
+                        <div class="card-stat-box">
+                            <span class="stat-label">Total Expenses</span>
+                            <span id="cardTotalAmount" class="stat-number">৳0.00</span>
+                        </div>
+                        <div class="card-stat-box">
+                            <span class="stat-label">Transactions</span>
+                            <span id="cardTotalItems" class="stat-number">0</span>
+                        </div>
+                    </div>
+
+                    <!-- Footer: Logout Action -->
+                    <div class="card-footer">
+                        <a href="/api/auth/logout" id="cardLogoutBtn" class="card-logout-btn"
+                           title="Sign out of your account">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                 stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                                <polyline points="16 17 21 12 16 7"/>
+                                <line x1="21" y1="12" x2="9" y2="12"/>
+                            </svg>
+                            <span>Logout</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
         </div>
-    </div>
+    </header>
 
     <!-- Hidden compatibility elements to guarantee all original selectors work -->
     <div style="display:none;" aria-hidden="true">
+        <span id="moduleBrandBadge"></span>
+        <span id="moduleBrandBadgeText">FINANCE HUB</span>
+        <span id="moduleHeaderSubtitle">Keep your everyday spending clear, organized, and under control.</span>
         <span id="totalAmount">৳0.00</span>
         <span id="totalItems">0</span>
         <span id="topCategory">—</span>
     </div>
 
+    <!-- Two-Column Workspace Layout (Sidebar + Main Content) -->
+    <div class="workspace-shell">
+        <aside class="app-sidebar" aria-label="Workspace Navigation">
+            <div class="sidebar-section-label">WORKSPACE</div>
+
+            <!-- Expenses Module Sidebar Nav -->
+            <nav class="sidebar-nav" id="expensesNavGroup" role="tablist" aria-label="Expense Views">
+                <button type="button" class="sidebar-nav-btn" id="viewDashboardBtn" role="tab" aria-selected="false"
+                        aria-controls="dashboardSection">
+                    <span>Dashboard</span>
+                </button>
+                <button type="button" class="sidebar-nav-btn active" id="viewProjectsBtn" role="tab" aria-selected="true"
+                        aria-controls="projectsSection">
+                    <span>Projects</span>
+                </button>
+                <button type="button" class="sidebar-nav-btn" id="viewExpensesBtn" role="tab" aria-selected="false"
+                        aria-controls="expensesSection">
+                    <span>Expenses</span>
+                </button>
+                <button type="button" class="sidebar-nav-btn" id="viewCategoriesBtn" role="tab" aria-selected="false"
+                        aria-controls="categoriesSection">
+                    <span>Categories</span>
+                </button>
+            </nav>
+
+            <!-- Trips Module Sidebar Nav -->
+            <nav class="sidebar-nav" id="tripsNavGroup" style="display: none;" role="tablist" aria-label="Trip Views">
+                <button type="button" class="sidebar-nav-btn active" id="viewTripsBtn" role="tab" aria-selected="true"
+                        aria-controls="tripsSection">
+                    <span>My Trips</span>
+                </button>
+            </nav>
+        </aside>
+
+        <div class="workspace-main">
+            <!-- Project Filter Toolbar (Visible on Dashboard & Expenses views) -->
+            <div class="project-toolbar-bar" id="projectToolbarBar" aria-label="Project Selection and Management" style="display: none;">
+                <div class="project-filter-group">
+                    <select id="activeProjectSelect" class="project-toolbar-select project-select"
+                            aria-label="Select active project" title="Select active project">
+                        <option value="">All Projects</option>
+                    </select>
+                </div>
+                <div class="project-toolbar-actions">
+                    <button type="button" class="btn-project-create" id="openAddExpenseToolbarBtn"
+                            title="Record a new expense">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19"/>
+                            <line x1="5" y1="12" x2="19" y2="12"/>
+                        </svg>
+                        <span>Add Expense</span>
+                    </button>
+                    <button type="button" class="btn-project-manage" id="openNewProjectBtn"
+                            title="Create a new project">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19"/>
+                            <line x1="5" y1="12" x2="19" y2="12"/>
+                        </svg>
+                        <span>New Project</span>
+                    </button>
+                    <button type="button" class="btn-project-manage" id="openManageProjectsBtn"
+                            title="Manage, edit, or delete projects">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                        </svg>
+                        <span>Manage</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Project Quick Switcher Pills Strip (Dashboard & Expenses views) -->
+            <div id="projectQuickChipsBar" class="project-chips-bar" aria-label="Quick Project Switcher" style="display: none;"></div>
+
+            <!-- VIEW 0: PROJECTS CARDS OVERVIEW SECTION -->
+            <section id="projectsSection" class="view-panel active" role="tabpanel" aria-labelledby="viewProjectsBtn">
+                <div class="projects-overview-header">
+                    <div>
+                        <h2 class="projects-overview-title">Projects</h2>
+                        <p class="projects-overview-subtitle">Organize shared spending, project budgets, and contributors.</p>
+                    </div>
+                    <div class="projects-overview-controls">
+                        <div class="projects-status-tabs" id="projectsStatusTabs" role="tablist" aria-label="Filter projects by status">
+                            <button type="button" class="projects-status-btn active" data-status="ALL">All</button>
+                            <button type="button" class="projects-status-btn" data-status="ACTIVE">Active</button>
+                            <button type="button" class="projects-status-btn" data-status="CLOSED">Closed</button>
+                        </div>
+                        <button type="button" class="btn-project-create projects-hero-create-btn" id="projectsSectionCreateBtn">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="12" y1="5" x2="12" y2="19"/>
+                                <line x1="5" y1="12" x2="19" y2="12"/>
+                            </svg>
+                            <span>New Project</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="projectsCardsGrid" class="projects-cards-grid" aria-live="polite"></div>
+                <div id="projectsEmptyState" class="trips-empty-state" style="display: none;">
+                    <div class="empty-icon">
+                        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                        </svg>
+                    </div>
+                    <h3>No Projects Found</h3>
+                    <p>Create a project for any month to track spending and budgets cleanly.</p>
+                    <button type="button" class="submit-button" id="emptyStateCreateProjectBtn" style="width: auto; padding: 0 20px;">Create First Project</button>
+                </div>
+            </section>
+
     <!-- VIEW 1: DASHBOARD & REPORTS SECTION -->
-    <section id="dashboardSection" class="view-panel active" role="tabpanel" aria-labelledby="viewDashboardBtn">
+    <section id="dashboardSection" class="view-panel" role="tabpanel" aria-labelledby="viewDashboardBtn">
         <!-- 4 Key Performance Metrics -->
         <div class="kpi-grid">
             <article class="kpi-card total-card">
@@ -392,123 +423,23 @@
 
     <!-- VIEW 2: EXPENSES MANAGEMENT SECTION -->
     <section id="expensesSection" class="view-panel" role="tabpanel" aria-labelledby="viewExpensesBtn">
-        <div class="content-grid">
-            <!-- Side Column: Add Expense & Categories -->
-            <aside class="side-column">
-                <section class="panel form-panel">
-                    <div class="panel-heading">
-                        <div class="panel-title-row add-expense-title-row">
-                            <div class="panel-title-left">
-                  <span class="panel-icon">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                         stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12"
-                                                                                                              y1="8"
-                                                                                                              x2="12"
-                                                                                                              y2="16"/><line
-                            x1="8" y1="12" x2="16" y2="12"/></svg>
-                  </span>
-                                <h2>Add Expense</h2>
-                            </div>
-                            <div class="add-expense-total-pill" id="addExpenseTotalPill" title="Total expenses">
-                                <span class="total-pill-tag">Total</span>
-                                <strong class="total-pill-amount" id="manageTotalAmount">৳0.00</strong>
-                            </div>
-                        </div>
-                        <p>Log a new transaction to your records.</p>
-                    </div>
+        <div class="projects-overview-header">
+            <div>
+                <h2 class="projects-overview-title">Expenses</h2>
+                <p class="projects-overview-subtitle">Track, filter, and record your project transactions.</p>
+            </div>
+            <div class="projects-overview-controls">
+                <button type="button" class="btn-project-create projects-hero-create-btn" id="openAddExpenseBtn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="12" y1="5" x2="12" y2="19"/>
+                        <line x1="5" y1="12" x2="19" y2="12"/>
+                    </svg>
+                    <span>Add Expense</span>
+                </button>
+            </div>
+        </div>
 
-                    <form id="expenseForm">
-                        <input type="hidden" id="expenseTitle" name="title">
-
-                        <div class="form-group">
-                            <label for="expenseCategory">Category<span class="required-star">*</span></label>
-                            <div class="category-select-row">
-                                <select id="expenseCategory" name="category" required>
-                                    <option value="">Select category</option>
-                                </select>
-                                <button class="add-category-button" id="openCategoryDialog" type="button"
-                                        aria-label="Add category" aria-haspopup="dialog" title="Add new category">
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                        <line x1="12" y1="5" x2="12" y2="19"/>
-                                        <line x1="5" y1="12" x2="19" y2="12"/>
-                                    </svg>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="two-columns">
-                            <div class="form-group">
-                                <label for="expenseAmount">Amount (BDT)<span class="required-star">*</span></label>
-                                <div class="input-with-prefix">
-                                    <span class="currency-prefix">৳</span>
-                                    <input id="expenseAmount" name="amount" type="number" min="0.01" step="0.01"
-                                           placeholder="0.00" required>
-                                </div>
-                            </div>
-
-                            <div class="form-group">
-                                <label for="expenseDate">Date<span class="required-star">*</span></label>
-                                <input id="expenseDate" name="expenseDate" type="date" required>
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="expenseNote">Note <span class="label-optional">(optional)</span></label>
-                            <textarea id="expenseNote" name="note" placeholder="Add a note (optional)" maxlength="500"
-                                      rows="3"></textarea>
-                        </div>
-
-                        <button type="submit" class="submit-button">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <line x1="12" y1="5" x2="12" y2="19"/>
-                                <line x1="5" y1="12" x2="19" y2="12"/>
-                            </svg>
-                            <span>Record Expense</span>
-                        </button>
-                        <p class="message" id="formMessage" role="status"></p>
-                    </form>
-                </section>
-
-                <section class="panel category-panel">
-                    <div class="panel-heading">
-                        <div class="panel-title-row">
-                <span class="panel-icon">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                       stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16"/><path d="M4 15h16"/><path
-                          d="M10 3L8 21"/><path d="M16 3l-2 18"/></svg>
-                </span>
-                            <h2>Categories</h2>
-                        </div>
-                        <p>Manage and organize spending categories.</p>
-                    </div>
-
-                    <!-- Inline Alert for Category Actions (e.g. Already Used) -->
-                    <div id="categoryPanelAlert" class="category-panel-alert" style="display:none;" role="alert">
-              <span class="alert-icon">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                     stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8"
-                                                                                                          x2="12"
-                                                                                                          y2="12"/><line
-                        x1="12" y1="16" x2="12.01" y2="16"/></svg>
-              </span>
-                        <div class="alert-text">
-                            <strong class="alert-title">Category already used!</strong>
-                            <span class="alert-desc"></span>
-                        </div>
-                        <button type="button" class="alert-dismiss" id="dismissCategoryAlert" aria-label="Dismiss">
-                            &times;
-                        </button>
-                    </div>
-
-                    <div id="categoryList" class="category-list" aria-live="polite"></div>
-                </section>
-            </aside>
-
-            <!-- Main Column: Expense List & Filters -->
-            <main class="main-column">
-                <section class="panel list-panel">
+        <section class="panel list-panel">
                     <div class="list-header">
                         <div class="panel-heading">
                             <div class="panel-title-row">
@@ -549,8 +480,44 @@
                     <div id="expenseList" class="expense-list" aria-live="polite"></div>
                     <div id="expensePagination" class="pagination-wrapper"></div>
                 </section>
-            </main>
+    </section>
+
+    <!-- VIEW 2B: CATEGORIES MANAGEMENT SECTION -->
+    <section id="categoriesSection" class="view-panel" role="tabpanel" aria-labelledby="viewCategoriesBtn">
+        <div class="projects-overview-header">
+            <div>
+                <h2 class="projects-overview-title">Categories</h2>
+                <p class="projects-overview-subtitle">Manage and organize spending categories across your projects.</p>
+            </div>
+            <div class="projects-overview-controls">
+                <button type="button" class="btn-project-create projects-hero-create-btn" id="openCategoryFromSectionBtn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="12" y1="5" x2="12" y2="19"/>
+                        <line x1="5" y1="12" x2="19" y2="12"/>
+                    </svg>
+                    <span>New Category</span>
+                </button>
+            </div>
         </div>
+
+        <section class="panel category-panel categories-standalone-panel">
+            <!-- Inline Alert for Category Actions (e.g. Already Used) -->
+            <div id="categoryPanelAlert" class="category-panel-alert" style="display:none;" role="alert">
+                <span class="alert-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                         stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                </span>
+                <div class="alert-text">
+                    <strong class="alert-title">Category already used!</strong>
+                    <span class="alert-desc"></span>
+                </div>
+                <button type="button" class="alert-dismiss" id="dismissCategoryAlert" aria-label="Dismiss">
+                    &times;
+                </button>
+            </div>
+
+            <div id="categoryList" class="category-list categories-grid-list" aria-live="polite"></div>
+        </section>
     </section>
 
     <!-- VIEW 3: TRIP MANAGER SECTION -->
@@ -976,7 +943,105 @@
             </div>
         </div>
     </section>
-</main>
+        </div><!-- /.workspace-main -->
+    </div><!-- /.workspace-shell -->
+</div><!-- /.app-shell -->
+
+<!-- Add Expense Popup Dialog -->
+<dialog id="addExpenseDialog" class="add-expense-dialog" aria-labelledby="addExpenseDialogTitle">
+    <div class="dialog-content add-expense-dialog-content">
+        <div class="panel-heading">
+            <div class="panel-title-row add-expense-title-row">
+                <div class="panel-title-left">
+                    <span class="panel-icon">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                             stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                    </span>
+                    <h2 id="addExpenseDialogTitle">Add Expense</h2>
+                </div>
+                <div class="add-expense-dialog-header-right">
+                    <div class="add-expense-total-pill" id="addExpenseTotalPill" title="Total expenses">
+                        <span class="total-pill-tag">Total</span>
+                        <strong class="total-pill-amount" id="manageTotalAmount">৳0.00</strong>
+                    </div>
+                    <button type="button" class="dialog-close-icon-btn" id="closeAddExpenseDialog" aria-label="Close Add Expense popup" title="Close">&times;</button>
+                </div>
+            </div>
+            <p>Log a new transaction to your records.</p>
+        </div>
+
+        <form id="expenseForm">
+            <input type="hidden" id="expenseTitle" name="title">
+
+            <div class="form-group">
+                <label for="expenseProject">Project<span class="required-star">*</span></label>
+                <div class="category-select-row">
+                    <select id="expenseProject" name="projectId" required>
+                        <option value="">Select project</option>
+                    </select>
+                    <button class="add-category-button" id="openProjectDialogFromForm" type="button"
+                            aria-label="Create new project" aria-haspopup="dialog"
+                            title="Create new project">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19"/>
+                            <line x1="5" y1="12" x2="19" y2="12"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="expenseCategory">Category<span class="required-star">*</span></label>
+                <div class="category-select-row">
+                    <select id="expenseCategory" name="category" required>
+                        <option value="">Select category</option>
+                    </select>
+                    <button class="add-category-button" id="openCategoryDialog" type="button"
+                            aria-label="Add category" aria-haspopup="dialog" title="Add new category">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19"/>
+                            <line x1="5" y1="12" x2="19" y2="12"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="two-columns">
+                <div class="form-group">
+                    <label for="expenseAmount">Amount (BDT)<span class="required-star">*</span></label>
+                    <div class="input-with-prefix">
+                        <span class="currency-prefix">৳</span>
+                        <input id="expenseAmount" name="amount" type="number" min="0.01" step="0.01"
+                               placeholder="0.00" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="expenseDate">Date<span class="required-star">*</span></label>
+                    <input id="expenseDate" name="expenseDate" type="date" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="expenseNote">Note <span class="label-optional">(optional)</span></label>
+                <textarea id="expenseNote" name="note" placeholder="Add a note (optional)" maxlength="500"
+                          rows="3"></textarea>
+            </div>
+
+            <button type="submit" class="submit-button">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"/>
+                    <line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+                <span>Record Expense</span>
+            </button>
+            <p class="message" id="formMessage" role="status"></p>
+        </form>
+    </div>
+</dialog>
 
 <!-- Add Category Dialog -->
 <dialog id="categoryDialog" aria-labelledby="categoryDialogTitle">
@@ -1019,6 +1084,13 @@
             <input type="hidden" id="editExpenseTitle" name="title">
 
             <div class="form-group">
+                <label for="editExpenseProject">Project<span class="required-star">*</span></label>
+                <select id="editExpenseProject" name="projectId" required>
+                    <option value="">Select project</option>
+                </select>
+            </div>
+
+            <div class="form-group">
                 <label for="editExpenseCategory">Category<span class="required-star">*</span></label>
                 <select id="editExpenseCategory" name="category" required>
                     <option value="">Select category</option>
@@ -1056,8 +1128,110 @@
     </div>
 </dialog>
 
-<!-- ========================================== -->
-<!-- TRIP MANAGER DIALOGS                       -->
+<!-- Create / Edit Project Dialog -->
+<dialog id="projectDialog" aria-labelledby="projectDialogTitle">
+    <div class="dialog-content">
+        <div class="panel-heading">
+            <div class="panel-title-row">
+                <span class="panel-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                    </svg>
+                </span>
+                <h2 id="projectDialogTitle">Create New Project</h2>
+            </div>
+            <p id="projectDialogSubtitle">Organize expenses into projects. You can create multiple projects in any month.</p>
+        </div>
+        <form id="projectForm">
+            <input type="hidden" id="projectIdInput" name="id">
+            <div class="form-group">
+                <label for="projectNameInput">Project Name<span class="required-star">*</span></label>
+                <input id="projectNameInput" name="name" placeholder="e.g. Home Expenses, Office, Renovation" required maxlength="100">
+            </div>
+            <div class="two-columns">
+                <div class="form-group">
+                    <label for="projectMonthInput">Month<span class="required-star">*</span></label>
+                    <input id="projectMonthInput" name="projectMonth" type="month" required>
+                </div>
+                <div class="form-group">
+                    <label for="projectBudgetInput">Project Budget <span class="label-optional">(optional)</span></label>
+                    <div class="input-with-prefix">
+                        <span class="currency-prefix">৳</span>
+                        <input id="projectBudgetInput" name="budget" type="number" min="0.00" step="0.01" placeholder="0.00">
+                    </div>
+                </div>
+            </div>
+            <div class="form-group" id="projectStatusFieldWrap" style="display: none;">
+                <label for="projectStatusSelect">Status</label>
+                <select id="projectStatusSelect" name="status">
+                    <option value="ACTIVE">Active</option>
+                    <option value="CLOSED">Closed</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="projectDescriptionInput">Description <span class="label-optional">(optional)</span></label>
+                <textarea id="projectDescriptionInput" name="description" placeholder="Short note about this project"
+                          maxlength="500" rows="2"></textarea>
+            </div>
+            <div class="dialog-actions">
+                <button type="button" class="cancel-button" id="cancelProjectDialog">Cancel</button>
+                <button type="submit" class="submit-button" id="saveProjectSubmitBtn">Save Project</button>
+            </div>
+            <p class="message" id="projectMessage" role="status"></p>
+        </form>
+    </div>
+</dialog>
+
+<!-- Manage Projects Dialog -->
+<dialog id="manageProjectsDialog" class="large-dialog" aria-labelledby="manageProjectsDialogTitle">
+    <div class="dialog-content">
+        <div class="panel-heading" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
+            <div>
+                <div class="panel-title-row">
+                    <span class="panel-icon">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                             stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                        </svg>
+                    </span>
+                    <h2 id="manageProjectsDialogTitle">Manage Projects</h2>
+                </div>
+                <p>View, create, rename, or remove expense projects across months.</p>
+            </div>
+            <button type="button" class="submit-button" id="createProjectFromManagerBtn" style="width: auto; padding: 8px 14px;">
+                + New Project
+            </button>
+        </div>
+        <div id="manageProjectsList" class="projects-manager-list" aria-live="polite"></div>
+        <div class="dialog-actions">
+            <button type="button" class="cancel-button" id="closeManageProjectsDialog">Close</button>
+        </div>
+    </div>
+</dialog>
+
+<!-- Project Category Details Dialog -->
+<dialog id="projectCategoryDetailsDialog" aria-labelledby="projectCatDetailsTitle">
+    <div class="dialog-content">
+        <div class="panel-heading">
+            <div class="panel-title-row">
+                <span class="panel-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21.21 15.89A10 10 0 1 1 8 2.83"/>
+                        <path d="M22 12A10 10 0 0 0 12 2v10z"/>
+                    </svg>
+                </span>
+                <h2 id="projectCatDetailsTitle">Category Breakdown</h2>
+            </div>
+            <p id="projectCatDetailsSubtitle">Spending distribution by category for this project.</p>
+        </div>
+        <div id="projectCatDetailsBody" class="breakdown-list" style="margin: 8px 0 16px;"></div>
+        <div class="dialog-actions">
+            <button type="button" class="cancel-button" id="closeProjectCatDetailsDialog">Close</button>
+        </div>
+    </div>
+</dialog>
 <!-- ========================================== -->
 
 <!-- 1. Create Trip Dialog -->
@@ -1535,7 +1709,8 @@
         <div class="ledger-dialog-header">
             <div class="ledger-header-left">
                 <span class="ledger-header-icon">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round">
                         <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/>
                         <path d="M6 6h10"/>
                         <path d="M6 10h10"/>
@@ -1548,7 +1723,8 @@
                 </div>
             </div>
             <button type="button" class="btn-close-dialog" id="closeLedgerDialogBtn" aria-label="Close dialog">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
                     <line x1="18" y1="6" x2="6" y2="18"/>
                     <line x1="6" y1="6" x2="18" y2="18"/>
                 </svg>
@@ -1559,7 +1735,8 @@
         <div class="ledger-kpi-grid">
             <div class="ledger-kpi-card receivable-kpi">
                 <div class="kpi-icon-wrap incoming">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                         stroke-linecap="round" stroke-linejoin="round">
                         <line x1="7" y1="17" x2="17" y2="7"/>
                         <polyline points="7 7 17 7 17 17"/>
                     </svg>
@@ -1573,7 +1750,8 @@
 
             <div class="ledger-kpi-card payable-kpi">
                 <div class="kpi-icon-wrap outgoing">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                         stroke-linecap="round" stroke-linejoin="round">
                         <line x1="17" y1="7" x2="7" y2="17"/>
                         <polyline points="17 17 7 17 7 7"/>
                     </svg>
@@ -1587,7 +1765,8 @@
 
             <div class="ledger-kpi-card net-kpi">
                 <div class="kpi-icon-wrap balance">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                         stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="10"/>
                         <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/>
                         <path d="M12 18V6"/>
@@ -1604,20 +1783,25 @@
         <!-- Top Action Bar: Search Box and Add Entry button on top -->
         <div class="ledger-top-bar">
             <div class="ledger-search-box">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                     stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="11" cy="11" r="8"/>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"/>
                 </svg>
                 <input type="text" id="ledgerSearchInput" placeholder="Search person / note..." autocomplete="off">
-                <button type="button" class="clear-search-btn" id="ledgerClearSearchBtn" style="display: none;" title="Clear search">&times;</button>
+                <button type="button" class="clear-search-btn" id="ledgerClearSearchBtn" style="display: none;"
+                        title="Clear search">&times;
+                </button>
             </div>
 
             <button type="button" class="submit-button btn-add-ledger-entry" id="toggleLedgerFormBtn">
-                <svg class="btn-icon-add" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <svg class="btn-icon-add" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="12" y1="5" x2="12" y2="19"/>
                     <line x1="5" y1="12" x2="19" y2="12"/>
                 </svg>
-                <svg class="btn-icon-cancel" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <svg class="btn-icon-cancel" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="18" y1="6" x2="6" y2="18"/>
                     <line x1="6" y1="6" x2="18" y2="18"/>
                 </svg>
@@ -1632,7 +1816,8 @@
                     <span class="ledger-form-badge" id="ledgerFormBadge">➕ Add Entry</span>
                     <h3 id="ledgerFormTitle">Add New Entry</h3>
                 </div>
-                <button type="button" class="close-form-btn" id="cancelLedgerFormTopBtn" title="Close Form">&times;</button>
+                <button type="button" class="close-form-btn" id="cancelLedgerFormTopBtn" title="Close Form">&times;
+                </button>
             </div>
             <form id="ledgerForm">
                 <input type="hidden" id="ledgerEntryId" name="id">
@@ -1668,7 +1853,8 @@
                 <div class="two-columns">
                     <div class="form-group">
                         <label for="ledgerPersonName">Person Name<span class="required-star">*</span></label>
-                        <input type="text" id="ledgerPersonName" name="personName" list="ledgerPersonDatalist" placeholder="e.g. Rahim, Farhan" required maxlength="100">
+                        <input type="text" id="ledgerPersonName" name="personName" list="ledgerPersonDatalist"
+                               placeholder="e.g. Rahim, Farhan" required maxlength="100">
                         <datalist id="ledgerPersonDatalist"></datalist>
                     </div>
 
@@ -1676,7 +1862,8 @@
                         <label for="ledgerAmount">Amount (BDT)<span class="required-star">*</span></label>
                         <div class="input-with-prefix">
                             <span class="currency-prefix">৳</span>
-                            <input type="number" id="ledgerAmount" name="amount" min="0.01" step="0.01" placeholder="0.00" required>
+                            <input type="number" id="ledgerAmount" name="amount" min="0.01" step="0.01"
+                                   placeholder="0.00" required>
                         </div>
                     </div>
                 </div>
@@ -1695,7 +1882,8 @@
 
                 <div class="form-group">
                     <label for="ledgerNote">Note / Description <span class="label-optional">(optional)</span></label>
-                    <input type="text" id="ledgerNote" name="note" placeholder="e.g. Dinner bill split, emergency loan" maxlength="500">
+                    <input type="text" id="ledgerNote" name="note" placeholder="e.g. Dinner bill split, emergency loan"
+                           maxlength="500">
                 </div>
 
                 <div class="form-group-checkbox" id="ledgerStatusCheckboxGroup">
@@ -1707,7 +1895,8 @@
 
                 <div class="ledger-form-actions">
                     <button type="button" class="cancel-button btn-cancel-ledger" id="cancelLedgerFormBtn">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <line x1="18" y1="6" x2="6" y2="18"/>
                             <line x1="6" y1="6" x2="18" y2="18"/>
                         </svg>
@@ -1755,7 +1944,8 @@
                         </div>
                     </div>
                 </div>
-                <button type="button" class="btn-close-drawer" id="closeLedgerDrawerBtn" title="Close details">&times;</button>
+                <button type="button" class="btn-close-drawer" id="closeLedgerDrawerBtn" title="Close details">&times;
+                </button>
             </div>
 
             <div class="drawer-body">
@@ -1802,7 +1992,9 @@
                 <!-- Activity Timeline in Drawer -->
                 <div class="drawer-section">
                     <h4 class="drawer-section-title">
-                        <svg class="activity-pulse-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px;">
+                        <svg class="activity-pulse-icon" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+                             style="vertical-align: -2px; margin-right: 4px;">
                             <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
                         </svg>
                         Activity Timeline
@@ -1861,18 +2053,21 @@
         <div class="ledger-dialog-header">
             <div class="ledger-header-left">
                 <span class="ledger-header-icon payment-header-icon">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="10"/>
                         <polyline points="12 6 12 12 16 14"/>
                     </svg>
                 </span>
                 <div>
                     <h2 id="ledgerPaymentDialogTitle">Settlement &amp; Payments</h2>
-                    <p class="ledger-subtitle" id="ledgerPaymentDialogSubtitle">Record partial payment &amp; track history</p>
+                    <p class="ledger-subtitle" id="ledgerPaymentDialogSubtitle">Record partial payment &amp; track
+                        history</p>
                 </div>
             </div>
             <button type="button" class="btn-close-dialog" id="closePaymentDialogBtn" aria-label="Close dialog">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
                     <line x1="18" y1="6" x2="6" y2="18"/>
                     <line x1="6" y1="6" x2="18" y2="18"/>
                 </svg>
@@ -1927,16 +2122,24 @@
                 <input type="hidden" id="paymentActionType" value="SETTLEMENT">
 
                 <div class="form-group">
-                    <label for="paymentAmount" id="paymentAmountLabel">Payment Amount (BDT)<span class="required-star">*</span></label>
+                    <label for="paymentAmount" id="paymentAmountLabel">Payment Amount (BDT)<span
+                            class="required-star">*</span></label>
                     <div class="input-with-prefix">
                         <span class="currency-prefix">৳</span>
-                        <input type="number" id="paymentAmount" name="amount" min="0.01" step="0.01" placeholder="0.00" required>
+                        <input type="number" id="paymentAmount" name="amount" min="0.01" step="0.01" placeholder="0.00"
+                               required>
                     </div>
                     <!-- Quick Amount Chips for Settlement -->
                     <div class="quick-amount-chips" id="quickAmountChips">
-                        <button type="button" class="quick-chip-btn" data-ratio="1.0">Full Due (<span id="chipFullDueText">৳0</span>)</button>
-                        <button type="button" class="quick-chip-btn" data-ratio="0.5">50% (<span id="chipHalfDueText">৳0</span>)</button>
-                        <button type="button" class="quick-chip-btn" data-ratio="0.25">25% (<span id="chipQuarterDueText">৳0</span>)</button>
+                        <button type="button" class="quick-chip-btn" data-ratio="1.0">Full Due (<span
+                                id="chipFullDueText">৳0</span>)
+                        </button>
+                        <button type="button" class="quick-chip-btn" data-ratio="0.5">50% (<span
+                                id="chipHalfDueText">৳0</span>)
+                        </button>
+                        <button type="button" class="quick-chip-btn" data-ratio="0.25">25% (<span
+                                id="chipQuarterDueText">৳0</span>)
+                        </button>
                     </div>
                     <!-- Quick Amount Chips for Add More Amount -->
                     <div class="quick-amount-chips" id="quickAddChips" style="display: none;">
@@ -1955,14 +2158,17 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="paymentNote" id="paymentNoteLabel">Payment Method / Note <span class="label-optional">(optional)</span></label>
-                        <input type="text" id="paymentNote" name="note" placeholder="e.g. bKash, Cash, Nagad, Bank transfer" maxlength="500">
+                        <label for="paymentNote" id="paymentNoteLabel">Payment Method / Note <span
+                                class="label-optional">(optional)</span></label>
+                        <input type="text" id="paymentNote" name="note"
+                               placeholder="e.g. bKash, Cash, Nagad, Bank transfer" maxlength="500">
                     </div>
                 </div>
 
                 <div class="dialog-actions">
                     <button type="submit" class="submit-button" id="savePaymentBtn">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <polyline points="20 6 9 17 4 12"/>
                         </svg>
                         <span id="savePaymentBtnText">Record Payment</span>
@@ -1985,10 +2191,12 @@
         <div class="activity-timeline-section">
             <div class="activity-timeline-header">
                 <div class="activity-header-left">
-                    <svg class="activity-pulse-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg class="activity-pulse-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
                     </svg>
-                    <h3 class="section-subheading" style="margin: 0;">Activity Timeline (<span id="historyCount">0</span> steps)</h3>
+                    <h3 class="section-subheading" style="margin: 0;">Activity Timeline (<span
+                            id="historyCount">0</span> steps)</h3>
                 </div>
             </div>
             <div class="activity-timeline-list" id="paymentHistoryList">
@@ -1996,13 +2204,14 @@
             </div>
         </div>
 
-        <div class="dialog-actions" style="margin-top: 10px; border-top: 1px solid var(--border-subtle); padding-top: 12px;">
+        <div class="dialog-actions"
+             style="margin-top: 10px; border-top: 1px solid var(--border-subtle); padding-top: 12px;">
             <button type="button" class="cancel-button" id="closePaymentDialogBottomBtn">Close</button>
         </div>
     </div>
 </dialog>
 
-<script src="/app.js?v=35"></script>
+<script src="/app.js?v=42"></script>
 <script src="/trip.js?v=35"></script>
 <script src="/ledger.js?v=1"></script>
 </body>

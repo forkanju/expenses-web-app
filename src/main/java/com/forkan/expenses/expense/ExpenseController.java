@@ -2,6 +2,8 @@ package com.forkan.expenses.expense;
 
 import com.forkan.expenses.category.Category;
 import com.forkan.expenses.category.CategoryRepository;
+import com.forkan.expenses.project.ExpenseProject;
+import com.forkan.expenses.project.ExpenseProjectService;
 import com.forkan.expenses.security.AuthenticatedUserProvider;
 import com.forkan.expenses.security.CurrentUser;
 import com.forkan.expenses.security.LegacyDataMigrationService;
@@ -35,37 +37,58 @@ public class ExpenseController {
     private final CategoryRepository categoryRepository;
     private final AuthenticatedUserProvider userProvider;
     private final LegacyDataMigrationService migrationService;
+    private final ExpenseProjectService projectService;
 
     @Autowired
     public ExpenseController(ExpenseRepository repository,
                              CategoryRepository categoryRepository,
                              AuthenticatedUserProvider userProvider,
-                             LegacyDataMigrationService migrationService) {
+                             LegacyDataMigrationService migrationService,
+                             ExpenseProjectService projectService) {
         this.repository = repository;
         this.categoryRepository = categoryRepository;
         this.userProvider = userProvider;
         this.migrationService = migrationService;
+        this.projectService = projectService;
+    }
+
+    public ExpenseController(ExpenseRepository repository,
+                             CategoryRepository categoryRepository,
+                             AuthenticatedUserProvider userProvider,
+                             LegacyDataMigrationService migrationService) {
+        this(repository, categoryRepository, userProvider, migrationService, null);
     }
 
     public ExpenseController(ExpenseRepository repository,
                              CategoryRepository categoryRepository,
                              AuthenticatedUserProvider userProvider) {
-        this(repository, categoryRepository, userProvider, null);
+        this(repository, categoryRepository, userProvider, null, null);
     }
 
     public ExpenseController(ExpenseRepository repository, CategoryRepository categoryRepository) {
-        this(repository, categoryRepository, null, null);
+        this(repository, categoryRepository, null, null, null);
     }
 
     @GetMapping
     public List<ExpenseResponse> getAll(@RequestParam(required = false) String category,
                                         @RequestParam(required = false) LocalDate from,
-                                        @RequestParam(required = false) LocalDate to) {
+                                        @RequestParam(required = false) LocalDate to,
+                                        @RequestParam(required = false) Long projectId,
+                                        @RequestParam(required = false) String month) {
         Specification<Expense> spec = (root, query, builder) -> builder.conjunction();
 
         if (userProvider != null) {
             String userId = userProvider.getCurrentUserSub();
             spec = spec.and((root, query, builder) -> builder.equal(root.get("userId"), userId));
+        }
+
+        if (projectId != null) {
+            spec = spec.and((root, query, builder) -> builder.equal(root.get("project").get("id"), projectId));
+        }
+
+        if (month != null && !month.isBlank()) {
+            String normalizedMonth = month.trim();
+            spec = spec.and((root, query, builder) -> builder.equal(root.get("project").get("projectMonth"), normalizedMonth));
         }
 
         if (category != null && !category.isBlank()) {
@@ -96,7 +119,16 @@ public class ExpenseController {
     public ExpenseResponse create(@Valid @RequestBody ExpenseRequest request) {
         String userId = userProvider != null ? userProvider.getCurrentUserSub() : null;
         String categoryName = validateCategory(request.category(), userId);
-        Expense expense = new Expense(request.effectiveTitle(), request.amount(), categoryName, request.expenseDate(), request.note(), userId);
+        ExpenseProject project = resolveProjectForCreate(request, userId);
+        Expense expense = new Expense(
+                request.effectiveTitle(),
+                request.amount(),
+                categoryName,
+                request.expenseDate(),
+                request.note(),
+                userId,
+                project
+        );
         return ExpenseResponse.from(repository.save(expense));
     }
 
@@ -106,7 +138,8 @@ public class ExpenseController {
         String userId = userProvider != null ? userProvider.getCurrentUserSub() : null;
         Expense expense = findExpense(id, userId);
         String categoryName = validateCategory(request.category(), userId);
-        expense.update(request.effectiveTitle(), request.amount(), categoryName, request.expenseDate(), request.note());
+        ExpenseProject project = resolveProjectForUpdate(request, expense, userId);
+        expense.update(request.effectiveTitle(), request.amount(), categoryName, request.expenseDate(), request.note(), project);
         return ExpenseResponse.from(repository.save(expense));
     }
 
@@ -121,8 +154,10 @@ public class ExpenseController {
     @GetMapping("/summary")
     public ExpenseSummary summary(@RequestParam(required = false) String category,
                                   @RequestParam(required = false) LocalDate from,
-                                  @RequestParam(required = false) LocalDate to) {
-        List<ExpenseResponse> expenses = getAll(category, from, to);
+                                  @RequestParam(required = false) LocalDate to,
+                                  @RequestParam(required = false) Long projectId,
+                                  @RequestParam(required = false) String month) {
+        List<ExpenseResponse> expenses = getAll(category, from, to, projectId, month);
         Map<String, BigDecimal> byCategory = new LinkedHashMap<>();
         BigDecimal total = BigDecimal.ZERO;
         for (ExpenseResponse expense : expenses) {
@@ -130,6 +165,29 @@ public class ExpenseController {
             byCategory.merge(expense.category(), expense.amount(), BigDecimal::add);
         }
         return new ExpenseSummary(total, expenses.size(), byCategory);
+    }
+
+    private ExpenseProject resolveProjectForCreate(ExpenseRequest request, String userId) {
+        if (projectService == null) {
+            return null;
+        }
+        if (request.projectId() != null) {
+            return projectService.findProjectForUser(request.projectId(), userId);
+        }
+        return projectService.findOrCreateDefaultProjectForDate(request.expenseDate(), userId);
+    }
+
+    private ExpenseProject resolveProjectForUpdate(ExpenseRequest request, Expense existing, String userId) {
+        if (projectService == null) {
+            return existing.getProject();
+        }
+        if (request.projectId() != null) {
+            return projectService.findProjectForUser(request.projectId(), userId);
+        }
+        if (existing.getProject() != null) {
+            return existing.getProject();
+        }
+        return projectService.findOrCreateDefaultProjectForDate(request.expenseDate(), userId);
     }
 
     private Expense findExpense(Long id, String userId) {

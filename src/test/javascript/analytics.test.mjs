@@ -378,38 +378,43 @@ describe('Linear Interpolation & Bounded Zero Baseline Mathematical Invariant', 
   });
 });
 
-describe('Date Filter Preset Configuration & DOM Order', () => {
-  test('index.html places "this-month" as first preset button with "active" class', () => {
+describe('Project-Wise Expense Manager Configuration & DOM Structure', () => {
+  test('index.html uses project-only filtering and defaults to the Projects view', () => {
     const htmlPath = path.resolve(process.cwd(), 'src/main/resources/static/index.html');
     const html = fs.readFileSync(htmlPath, 'utf8');
 
-    // Extract quickDatePresets section
-    const match = html.match(/<div class="quick-presets" id="quickDatePresets"[^>]*>([\s\S]*?)<\/div>/);
-    assert.ok(match, 'quickDatePresets element must exist in index.html');
-
-    const inner = match[1];
-    const buttonMatches = [...inner.matchAll(/<button[^>]*data-range="([^"]+)"[^>]*>([^<]+)<\/button>/g)];
-    assert.ok(buttonMatches.length >= 4, 'Should have at least 4 preset buttons');
-
-    // First button must be 'this-month' (sobar age / left e)
-    const firstButton = buttonMatches[0];
-    assert.equal(firstButton[1], 'this-month', 'First preset button must be "this-month"');
-    assert.match(firstButton[0], /class="[^"]*\bactive\b[^"]*"/, 'First preset button ("this-month") must have "active" class');
-
-    // Check all preset types and ensure 'this-month' is at index 0
-    const ranges = buttonMatches.map(m => m[1]);
-    assert.equal(ranges[0], 'this-month');
-    assert.ok(ranges.includes('all'), '"all" button must still exist');
+    assert.ok(!html.includes('id="quickDatePresets"'), 'quickDatePresets month-wise preset bar must be removed');
+    assert.ok(html.includes('id="projectToolbarBar"'), 'projectToolbarBar must exist in index.html');
+    assert.ok(!html.includes('id="projectMonthFilter"'), 'month filter must not exist in index.html');
+    assert.ok(html.includes('id="activeProjectSelect"'), 'activeProjectSelect must exist in index.html');
+    assert.ok(html.includes('id="viewProjectsBtn" role="tab" aria-selected="true"'), 'Projects must be selected by default');
+    assert.ok(
+      html.indexOf('id="viewDashboardBtn"') < html.indexOf('id="viewProjectsBtn"') &&
+        html.indexOf('id="viewProjectsBtn"') < html.indexOf('id="viewExpensesBtn"') &&
+        html.indexOf('id="viewExpensesBtn"') < html.indexOf('id="viewCategoriesBtn"'),
+      'workspace links must be ordered Dashboard, Projects, Expenses, Categories'
+    );
+    assert.ok(html.includes('id="openNewProjectBtn"'), 'openNewProjectBtn must exist in index.html');
+    assert.ok(html.includes('id="projectQuickChipsBar"'), 'projectQuickChipsBar must exist in index.html');
+    assert.ok(html.includes('id="expenseProject"'), 'expenseProject select must exist in Add Expense form');
+    assert.ok(html.includes('id="editExpenseProject"'), 'editExpenseProject select must exist in Edit Expense dialog');
+    assert.ok(html.includes('id="projectsSection"'), 'projectsSection card grid container must exist in index.html');
+    assert.ok(html.includes('id="projectsCardsGrid"'), 'projectsCardsGrid must exist in index.html');
+    assert.ok(html.includes('id="projectBudgetInput"'), 'projectBudgetInput must exist in projectDialog');
+    assert.ok(html.includes('id="projectCategoryDetailsDialog"'), 'projectCategoryDetailsDialog must exist in index.html');
+    const appJs = fs.readFileSync(path.resolve(process.cwd(), 'src/main/resources/static/app.js'), 'utf8');
+    assert.ok(appJs.includes("switchMainTab('projects')"), 'startup must open the Projects view by default');
+    assert.ok(html.includes('id="projectDialog"'), 'projectDialog modal must exist in index.html');
+    assert.ok(html.includes('id="manageProjectsDialog"'), 'manageProjectsDialog modal must exist in index.html');
   });
 
-  test('app.js configures default preset to "this-month" on startup', () => {
+  test('app.js loads projects on startup and does not force month-wise preset filtering', () => {
     const appJsPath = path.resolve(process.cwd(), 'src/main/resources/static/app.js');
     const appJs = fs.readFileSync(appJsPath, 'utf8');
 
-    assert.ok(
-      appJs.includes("applyDateFilterPreset('this-month')"),
-      'app.js must call applyDateFilterPreset("this-month") on initialization'
-    );
+    assert.ok(appJs.includes('loadProjects()'), 'app.js must call loadProjects()');
+    assert.ok(appJs.includes('/api/projects'), 'app.js must integrate with /api/projects');
+    assert.ok(!appJs.includes("applyDateFilterPreset('this-month')"), 'app.js must not force "this-month" preset on startup');
   });
 });
 

@@ -5,9 +5,20 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Component;
 
+import java.sql.PreparedStatement;
+import java.sql.Statement;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 /**
  * Safe, versioned database migration runner.
@@ -73,6 +84,18 @@ public class DatabaseIndexMigrationRunner implements ApplicationRunner {
             if (!isMigrationApplied(7)) {
                 applyMigrationV7AddPaymentTypeToLedgerPayments();
                 recordMigration(7, "Add payment_type column to ledger_payments for additional loan tracking");
+            }
+
+            // Migration V8: Add expense_projects table and migrate existing expenses into month-based projects
+            if (!isMigrationApplied(8)) {
+                applyMigrationV8AddExpenseProjectsAndMigrateExistingExpenses();
+                recordMigration(8, "Add expense_projects table and migrate existing expenses into month-based projects");
+            }
+
+            // Migration V9: Add budget and status columns to expense_projects
+            if (!isMigrationApplied(9)) {
+                applyMigrationV9AddBudgetAndStatusToExpenseProjects();
+                recordMigration(9, "Add budget and status columns to expense_projects");
             }
 
             log.info("Database versioned migrations completed successfully.");
@@ -431,6 +454,152 @@ public class DatabaseIndexMigrationRunner implements ApplicationRunner {
             log.warn("Migration V7 warning: {}", e.getMessage());
         }
     }
+
+    private void applyMigrationV8AddExpenseProjectsAndMigrateExistingExpenses() {
+        log.info("Applying Migration V8: Creating expense_projects and migrating existing expenses...");
+        try {
+            jdbcTemplate.execute(
+                    "CREATE TABLE IF NOT EXISTS expense_projects (" +
+                    "  id BIGINT AUTO_INCREMENT PRIMARY KEY," +
+                    "  user_id VARCHAR(64) NULL," +
+                    "  name VARCHAR(100) NOT NULL," +
+                    "  project_month VARCHAR(7) NOT NULL," +
+                    "  description VARCHAR(500) NULL," +
+                    "  budget DECIMAL(12, 2) NULL," +
+                    "  status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'," +
+                    "  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP," +
+                    "  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP" +
+                    ")"
+            );
+
+            try {
+                jdbcTemplate.execute("ALTER TABLE expenses ADD COLUMN project_id BIGINT NULL");
+            } catch (Exception ignored) {
+                // Column might already exist
+            }
+
+            executeQuietly("CREATE INDEX idx_expense_projects_user_id ON expense_projects (user_id)");
+            executeQuietly("CREATE INDEX idx_expense_projects_user_month ON expense_projects (user_id, project_month)");
+            executeQuietly("CREATE INDEX idx_expenses_project_id ON expenses (project_id)");
+
+            int migratedCount = migrateExpensesWithoutProject();
+            log.info("Migration V8: expense_projects verified and {} existing expenses assigned to month projects.", migratedCount);
+        } catch (Exception e) {
+            log.warn("Migration V8 warning: {}", e.getMessage());
+        }
+    }
+
+    private void applyMigrationV9AddBudgetAndStatusToExpenseProjects() {
+        log.info("Applying Migration V9: Adding budget and status to expense_projects...");
+        try {
+            try {
+                jdbcTemplate.execute("ALTER TABLE expense_projects ADD COLUMN budget DECIMAL(12, 2) NULL");
+            } catch (Exception ignored) {
+                // Column might already exist
+            }
+            try {
+                jdbcTemplate.execute("ALTER TABLE expense_projects ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'");
+            } catch (Exception ignored) {
+                // Column might already exist
+            }
+            log.info("Migration V9: budget and status columns verified/added successfully.");
+        } catch (Exception e) {
+            log.warn("Migration V9 warning: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * Safely assigns any existing expenses without a project_id into a project created
+     * for their expense_date's month (grouped by user_id and YYYY-MM). Never deletes any record.
+     */
+    public int migrateExpensesWithoutProject() {
+        List<UnassignedExpenseRow> rows = jdbcTemplate.query(
+                "SELECT id, user_id, expense_date FROM expenses WHERE project_id IS NULL",
+                (rs, rowNum) -> {
+                    java.sql.Date sqlDate = rs.getDate("expense_date");
+                    LocalDate date = sqlDate != null ? sqlDate.toLocalDate() : LocalDate.now();
+                    return new UnassignedExpenseRow(rs.getLong("id"), rs.getString("user_id"), date);
+                }
+        );
+
+        if (rows.isEmpty()) {
+            return 0;
+        }
+
+        DateTimeFormatter monthLabelFormatter = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH);
+        Map<UserMonthKey, List<Long>> groupedIds = new LinkedHashMap<>();
+        for (UnassignedExpenseRow row : rows) {
+            String monthKey = String.format("%04d-%02d", row.expenseDate().getYear(), row.expenseDate().getMonthValue());
+            groupedIds.computeIfAbsent(new UserMonthKey(row.userId(), monthKey), ignored -> new ArrayList<>())
+                    .add(row.id());
+        }
+
+        int totalUpdated = 0;
+        for (Map.Entry<UserMonthKey, List<Long>> entry : groupedIds.entrySet()) {
+            String userId = entry.getKey().userId();
+            String monthKey = entry.getKey().monthKey();
+            String projectName = YearMonth.parse(monthKey).format(monthLabelFormatter);
+
+            Long projectId = findOrCreateMigrationProject(userId, monthKey, projectName);
+            List<Long> expenseIds = entry.getValue();
+
+            jdbcTemplate.batchUpdate(
+                    "UPDATE expenses SET project_id = ? WHERE id = ?",
+                    expenseIds,
+                    expenseIds.size(),
+                    (ps, expenseId) -> {
+                        ps.setLong(1, projectId);
+                        ps.setLong(2, expenseId);
+                    }
+            );
+            totalUpdated += expenseIds.size();
+        }
+        return totalUpdated;
+    }
+
+    private Long findOrCreateMigrationProject(String userId, String monthKey, String projectName) {
+        List<Long> existing = userId != null
+                ? jdbcTemplate.query(
+                        "SELECT id FROM expense_projects WHERE user_id = ? AND project_month = ? AND LOWER(name) = LOWER(?) ORDER BY id ASC",
+                        (rs, rowNum) -> rs.getLong("id"),
+                        userId, monthKey, projectName)
+                : jdbcTemplate.query(
+                        "SELECT id FROM expense_projects WHERE user_id IS NULL AND project_month = ? AND LOWER(name) = LOWER(?) ORDER BY id ASC",
+                        (rs, rowNum) -> rs.getLong("id"),
+                        monthKey, projectName);
+
+        if (!existing.isEmpty()) {
+            return existing.get(0);
+        }
+
+        String description = "Migrated expenses for " + projectName;
+        KeyHolder keyHolder = new GeneratedKeyHolder();
+        jdbcTemplate.update(connection -> {
+            PreparedStatement ps = connection.prepareStatement(
+                    "INSERT INTO expense_projects (user_id, name, project_month, description, status, created_at, updated_at) VALUES (?, ?, ?, ?, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+                    new String[]{"id"}
+            );
+            if (userId != null) {
+                ps.setString(1, userId);
+            } else {
+                ps.setNull(1, java.sql.Types.VARCHAR);
+            }
+            ps.setString(2, projectName);
+            ps.setString(3, monthKey);
+            ps.setString(4, description);
+            return ps;
+        }, keyHolder);
+
+        Number key = keyHolder.getKey();
+        if (key != null) {
+            return key.longValue();
+        }
+        throw new IllegalStateException("Failed to retrieve generated project id for " + monthKey);
+    }
+
+    private record UnassignedExpenseRow(Long id, String userId, LocalDate expenseDate) { }
+
+    private record UserMonthKey(String userId, String monthKey) { }
 
     private void executeQuietly(String sql) {
         try {

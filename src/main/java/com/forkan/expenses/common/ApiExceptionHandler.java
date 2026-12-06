@@ -4,6 +4,8 @@ import com.forkan.expenses.expense.ResourceNotFoundException;
 import com.forkan.expenses.category.CategoryInUseException;
 import com.forkan.expenses.category.CategoryNotFoundException;
 import com.forkan.expenses.ledger.LedgerEntryNotFoundException;
+import com.forkan.expenses.project.ExpenseProjectInUseException;
+import com.forkan.expenses.project.ExpenseProjectNotFoundException;
 import com.forkan.expenses.trip.exception.TripAccessDeniedException;
 import com.forkan.expenses.trip.exception.TripCategoryNotFoundException;
 import com.forkan.expenses.trip.exception.TripConflictException;
@@ -24,6 +26,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler({
             ResourceNotFoundException.class,
             CategoryNotFoundException.class,
+            ExpenseProjectNotFoundException.class,
             LedgerEntryNotFoundException.class,
             TripNotFoundException.class,
             TripMemberNotFoundException.class,
@@ -39,7 +42,12 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", exception.getMessage()));
     }
 
-    @ExceptionHandler({IllegalArgumentException.class, CategoryInUseException.class, TripConflictException.class})
+    @ExceptionHandler({
+            IllegalArgumentException.class,
+            CategoryInUseException.class,
+            ExpenseProjectInUseException.class,
+            TripConflictException.class
+    })
     ResponseEntity<Map<String, String>> conflict(RuntimeException exception) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", exception.getMessage()));
     }

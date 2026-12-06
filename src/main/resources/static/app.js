@@ -2,6 +2,7 @@ const expenseForm = document.querySelector('#expenseForm');
 const categoryForm = document.querySelector('#categoryForm');
 const expenseList = document.querySelector('#expenseList');
 const categoryList = document.querySelector('#categoryList');
+const expenseProject = document.querySelector('#expenseProject');
 const expenseCategory = document.querySelector('#expenseCategory');
 const categoryFilter = document.querySelector('#categoryFilter');
 const fromFilter = document.querySelector('#fromFilter');
@@ -17,6 +18,43 @@ const listSubtitle = document.querySelector('#listSubtitle');
 const expensePagination = document.querySelector('#expensePagination');
 const EXPENSES_PER_PAGE = 8;
 let currentExpensePage = 1;
+
+// Project Toolbar & Dialog Elements
+const projectToolbarBar = document.querySelector('#projectToolbarBar');
+const projectMonthFilter = document.querySelector('#projectMonthFilter');
+const activeProjectSelect = document.querySelector('#activeProjectSelect');
+const projectQuickChipsBar = document.querySelector('#projectQuickChipsBar');
+const openNewProjectBtn = document.querySelector('#openNewProjectBtn');
+const openManageProjectsBtn = document.querySelector('#openManageProjectsBtn');
+const openProjectDialogFromForm = document.querySelector('#openProjectDialogFromForm');
+const projectDialog = document.querySelector('#projectDialog');
+const projectDialogTitle = document.querySelector('#projectDialogTitle');
+const projectDialogSubtitle = document.querySelector('#projectDialogSubtitle');
+const projectForm = document.querySelector('#projectForm');
+const projectIdInput = document.querySelector('#projectIdInput');
+const projectNameInput = document.querySelector('#projectNameInput');
+const projectMonthInput = document.querySelector('#projectMonthInput');
+const projectBudgetInput = document.querySelector('#projectBudgetInput');
+const projectStatusFieldWrap = document.querySelector('#projectStatusFieldWrap');
+const projectStatusSelect = document.querySelector('#projectStatusSelect');
+const projectDescriptionInput = document.querySelector('#projectDescriptionInput');
+const projectMessage = document.querySelector('#projectMessage');
+const cancelProjectDialog = document.querySelector('#cancelProjectDialog');
+const saveProjectSubmitBtn = document.querySelector('#saveProjectSubmitBtn');
+const manageProjectsDialog = document.querySelector('#manageProjectsDialog');
+const manageProjectsList = document.querySelector('#manageProjectsList');
+const closeManageProjectsDialog = document.querySelector('#closeManageProjectsDialog');
+const createProjectFromManagerBtn = document.querySelector('#createProjectFromManagerBtn');
+const projectsCardsGrid = document.querySelector('#projectsCardsGrid');
+const projectsEmptyState = document.querySelector('#projectsEmptyState');
+const projectsStatusTabs = document.querySelector('#projectsStatusTabs');
+const projectsSectionCreateBtn = document.querySelector('#projectsSectionCreateBtn');
+const emptyStateCreateProjectBtn = document.querySelector('#emptyStateCreateProjectBtn');
+const projectCategoryDetailsDialog = document.querySelector('#projectCategoryDetailsDialog');
+const projectCatDetailsTitle = document.querySelector('#projectCatDetailsTitle');
+const projectCatDetailsSubtitle = document.querySelector('#projectCatDetailsSubtitle');
+const projectCatDetailsBody = document.querySelector('#projectCatDetailsBody');
+const closeProjectCatDetailsDialog = document.querySelector('#closeProjectCatDetailsDialog');
 
 // Manage Expenses Total Elements
 const manageTotalAmount = document.querySelector('#manageTotalAmount');
@@ -36,11 +74,22 @@ const spendingTimelineChart = document.querySelector('#spendingTimelineChart');
 const topExpensesReport = document.querySelector('#topExpensesReport');
 
 // View Switching
+const viewProjectsBtn = document.querySelector('#viewProjectsBtn');
 const viewDashboardBtn = document.querySelector('#viewDashboardBtn');
 const viewExpensesBtn = document.querySelector('#viewExpensesBtn');
+const viewCategoriesBtn = document.querySelector('#viewCategoriesBtn');
+const projectsSection = document.querySelector('#projectsSection');
 const dashboardSection = document.querySelector('#dashboardSection');
 const expensesSection = document.querySelector('#expensesSection');
-const quickDatePresets = document.querySelector('#quickDatePresets');
+const categoriesSection = document.querySelector('#categoriesSection');
+const openCategoryFromSectionBtn = document.querySelector('#openCategoryFromSectionBtn');
+const topbarBrandIcon = document.querySelector('#topbarBrandIcon');
+
+// Add Expense Modal Elements
+const addExpenseDialog = document.querySelector('#addExpenseDialog');
+const closeAddExpenseDialog = document.querySelector('#closeAddExpenseDialog');
+const openAddExpenseBtn = document.querySelector('#openAddExpenseBtn');
+const openAddExpenseToolbarBtn = document.querySelector('#openAddExpenseToolbarBtn');
 
 // Category Panel Alert Elements
 const categoryPanelAlert = document.querySelector('#categoryPanelAlert');
@@ -50,6 +99,7 @@ const dismissCategoryAlert = document.querySelector('#dismissCategoryAlert');
 const editExpenseDialog = document.querySelector('#editExpenseDialog');
 const editExpenseForm = document.querySelector('#editExpenseForm');
 const editExpenseId = document.querySelector('#editExpenseId');
+const editExpenseProject = document.querySelector('#editExpenseProject');
 const editExpenseTitle = document.querySelector('#editExpenseTitle');
 const editExpenseAmount = document.querySelector('#editExpenseAmount');
 const editExpenseCategory = document.querySelector('#editExpenseCategory');
@@ -74,6 +124,11 @@ const cardTotalItems = document.querySelector('#cardTotalItems');
 const loginLinkBtn = document.querySelector('#loginLinkBtn');
 
 let currentExpenses = [];
+let allProjects = [];
+let hasInitializedProjectSelection = false;
+let projectFormContext = 'toolbar'; // 'toolbar' | 'expenseForm' | 'manager'
+let projectsStatusFilter = 'ALL'; // 'ALL' | 'ACTIVE' | 'CLOSED'
+let currentUserProfile = { name: 'Account Owner', picture: '' };
 
 const money = {
   symbol: '৳',
@@ -440,11 +495,371 @@ async function apiFetch(url, options = {}, isRetry = false) {
 /* ---------------------------------------------------- */
 /* Data Fetching & Querying                             */
 /* ---------------------------------------------------- */
+function getCurrentMonthKey(d = new Date()) {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  return `${year}-${month}`;
+}
+
+function formatProjectMonth(monthStr, style = 'short') {
+  if (!monthStr || !/^\d{4}-\d{2}$/.test(monthStr)) return monthStr || '';
+  const [y, m] = monthStr.split('-').map(Number);
+  const dateObj = new Date(y, m - 1, 1);
+  return new Intl.DateTimeFormat('en-US', {
+    month: style === 'long' ? 'long' : 'short',
+    year: 'numeric'
+  }).format(dateObj);
+}
+
 function expenseQuery() {
   const params = new URLSearchParams();
-  const values = { category: categoryFilter.value, from: fromFilter.value, to: toFilter.value };
+  const selectedProjectId = activeProjectSelect ? activeProjectSelect.value : '';
+  const selectedMonth = projectMonthFilter ? projectMonthFilter.value : '';
+  const values = {
+    category: categoryFilter.value,
+    from: fromFilter.value,
+    to: toFilter.value,
+    projectId: selectedProjectId,
+    month: selectedProjectId ? '' : selectedMonth
+  };
   Object.entries(values).forEach(([key, value]) => value && params.set(key, value));
   return params.toString();
+}
+
+async function loadProjects() {
+  const response = await apiFetch('/api/projects');
+  if (!response.ok) throw new Error('Could not load projects.');
+  allProjects = await response.json();
+  renderProjectsUI();
+}
+
+function renderProjectsUI() {
+  const currentMonth = getCurrentMonthKey();
+  const prevActiveProjectId = activeProjectSelect ? activeProjectSelect.value : '';
+  const prevFormProjectId = expenseProject ? expenseProject.value : '';
+
+  const activeMonthFilter = '';
+  const visibleProjects = allProjects;
+
+  // 1. Active Project Toolbar Select
+  if (activeProjectSelect) {
+    const optionsHtml = visibleProjects.map(p =>
+      `<option value="${p.id}">${escapeHtml(p.name)} (${escapeHtml(formatProjectMonth(p.projectMonth, 'short'))})</option>`
+    ).join('');
+    activeProjectSelect.innerHTML = `<option value="">All Projects</option>${optionsHtml}`;
+    const stillVisible = visibleProjects.some(p => String(p.id) === String(prevActiveProjectId));
+    const currentMonthProject = visibleProjects.find(p => p.projectMonth === currentMonth &&
+      (p.status || 'ACTIVE').toUpperCase() !== 'CLOSED') ||
+      visibleProjects.find(p => p.projectMonth === currentMonth);
+    if (stillVisible) {
+      activeProjectSelect.value = prevActiveProjectId;
+    } else if (!hasInitializedProjectSelection && currentMonthProject) {
+      activeProjectSelect.value = String(currentMonthProject.id);
+    } else {
+      activeProjectSelect.value = '';
+    }
+    hasInitializedProjectSelection = hasInitializedProjectSelection || Boolean(prevActiveProjectId || currentMonthProject);
+  }
+
+  // 2. Project Quick Switcher Chips Bar
+  renderProjectQuickChips(visibleProjects, activeMonthFilter);
+
+  // 3. Add Expense & Edit Expense Project Selects (grouped by month)
+  const groupedHtml = buildGroupedProjectOptions(allProjects);
+  if (expenseProject) {
+    expenseProject.innerHTML = `<option value="">${allProjects.length ? 'Select project' : 'No projects — click + to create'}</option>${groupedHtml}`;
+    const selectedActive = activeProjectSelect ? activeProjectSelect.value : '';
+    if (selectedActive && allProjects.some(p => String(p.id) === String(selectedActive))) {
+      expenseProject.value = selectedActive;
+    } else if (prevFormProjectId && allProjects.some(p => String(p.id) === String(prevFormProjectId))) {
+      expenseProject.value = prevFormProjectId;
+    } else if (visibleProjects.length) {
+      expenseProject.value = String(visibleProjects[0].id);
+    } else if (allProjects.length) {
+      expenseProject.value = String(allProjects[0].id);
+    }
+  }
+
+  if (editExpenseProject) {
+    const prevEditVal = editExpenseProject.value;
+    editExpenseProject.innerHTML = `<option value="">Select project</option>${groupedHtml}`;
+    if (prevEditVal && allProjects.some(p => String(p.id) === String(prevEditVal))) {
+      editExpenseProject.value = prevEditVal;
+    }
+  }
+
+  // 4. Render Projects Cards Grid & Manage Projects list
+  renderProjectsCardsGrid();
+  renderManageProjectsList();
+}
+
+function renderProjectsCardsGrid() {
+  if (!projectsCardsGrid) return;
+  const activeMonthFilter = projectMonthFilter ? projectMonthFilter.value : '';
+
+  const filtered = allProjects.filter(p => {
+    if (activeMonthFilter && p.projectMonth !== activeMonthFilter) return false;
+    const status = (p.status || 'ACTIVE').toUpperCase();
+    if (projectsStatusFilter !== 'ALL' && status !== projectsStatusFilter) return false;
+    return true;
+  });
+
+  if (!filtered.length) {
+    projectsCardsGrid.innerHTML = '';
+    if (projectsEmptyState) projectsEmptyState.style.display = 'flex';
+    return;
+  }
+  if (projectsEmptyState) projectsEmptyState.style.display = 'none';
+
+  const ownerName = currentUserProfile.name || 'Account Owner';
+  const avatarUrl = currentUserProfile.picture || `https://ui-avatars.com/api/?name=${encodeURIComponent(ownerName)}&background=059669&color=fff&size=96`;
+
+  projectsCardsGrid.innerHTML = filtered.map(p => {
+    const isClosed = (p.status || 'ACTIVE').toUpperCase() === 'CLOSED';
+    const spent = Number(p.totalAmount) || 0;
+    const entries = Number(p.expenseCount) || 0;
+    const categories = Number(p.categoryCount) || 0;
+    const hasBudget = p.budget !== null && p.budget !== undefined && Number(p.budget) > 0;
+    const budget = hasBudget ? Number(p.budget) : 0;
+    const remaining = budget - spent;
+    const rawPct = hasBudget ? Math.round((spent / budget) * 100) : 0;
+    const barPct = Math.min(100, Math.max(0, rawPct));
+
+    let budgetStatusText = 'On track';
+    let budgetStatusClass = 'status-on-track';
+    if (hasBudget) {
+      if (rawPct > 100) {
+        budgetStatusText = 'Over budget';
+        budgetStatusClass = 'status-over-budget';
+      } else if (rawPct >= 85) {
+        budgetStatusText = 'Near limit';
+        budgetStatusClass = 'status-near-limit';
+      }
+    }
+
+    const monthLabel = formatProjectMonth(p.projectMonth, 'short');
+    const budgetBoxHtml = hasBudget ? `
+      <div class="pcard-box pcard-budget-box">
+        <div class="pcard-box-top">
+          <span class="pcard-box-label">PROJECT BUDGET</span>
+          <span class="pcard-budget-pill ${budgetStatusClass}">${budgetStatusText}</span>
+        </div>
+        <div class="pcard-budget-amount">${money.format(budget)}</div>
+        <div class="pcard-divider"></div>
+        <div class="pcard-meta-row">
+          <span class="pcard-meta-key">${remaining >= 0 ? 'Remaining' : 'Over by'}</span>
+          <span class="pcard-meta-val ${remaining >= 0 ? 'text-emerald' : 'text-danger'}">${money.format(Math.abs(remaining))}</span>
+        </div>
+        <div class="pcard-meta-row">
+          <span class="pcard-meta-key">Budget used</span>
+          <span class="pcard-meta-val">${rawPct}%</span>
+        </div>
+        <div class="pcard-progress-track" aria-hidden="true">
+          <div class="pcard-progress-fill ${budgetStatusClass}" style="width: ${barPct}%;"></div>
+        </div>
+        <div class="pcard-divider"></div>
+        <button type="button" class="pcard-cat-link" data-card-action="category-details" data-id="${p.id}">
+          <span class="pcard-cat-link-text">View category details</span>
+          <span class="pcard-cat-link-count">${categories} ${categories === 1 ? 'category' : 'categories'} &rarr;</span>
+        </button>
+      </div>
+    ` : `
+      <div class="pcard-box pcard-budget-box">
+        <div class="pcard-box-top">
+          <span class="pcard-box-label">PROJECT BUDGET</span>
+          <span class="pcard-budget-pill status-no-budget">No budget</span>
+        </div>
+        <div class="pcard-no-budget-row">
+          <span class="pcard-no-budget-text">Set a target budget to track progress</span>
+          <button type="button" class="pcard-set-budget-btn" data-card-action="edit-project" data-id="${p.id}">+ Set budget</button>
+        </div>
+        <div class="pcard-divider"></div>
+        <button type="button" class="pcard-cat-link" data-card-action="category-details" data-id="${p.id}">
+          <span class="pcard-cat-link-text">View category details</span>
+          <span class="pcard-cat-link-count">${categories} ${categories === 1 ? 'category' : 'categories'} &rarr;</span>
+        </button>
+      </div>
+    `;
+
+    return `
+      <article class="project-card ${isClosed ? 'is-closed' : ''}">
+        <div class="pcard-body">
+          <div class="pcard-header">
+            <div class="pcard-identity">
+              <img class="pcard-avatar" src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(ownerName)}" />
+              <div class="pcard-title-wrap">
+                <h3 class="pcard-title" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</h3>
+                <p class="pcard-subtitle" title="${escapeHtml(ownerName)} • ${escapeHtml(monthLabel)}">${escapeHtml(ownerName)}</p>
+              </div>
+            </div>
+            <div class="pcard-header-right">
+              ${isClosed ? '<span class="pcard-closed-pill">Closed</span>' : ''}
+              <div class="pcard-menu-wrap">
+                <button type="button" class="pcard-menu-toggle" aria-label="Project options" aria-expanded="false" title="Project actions">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/>
+                  </svg>
+                </button>
+                <div class="pcard-menu-dropdown" role="menu">
+                  <button type="button" class="pcard-menu-item" data-card-action="edit-project" data-id="${p.id}" role="menuitem">
+                    Edit Project
+                  </button>
+                  <button type="button" class="pcard-menu-item" data-card-action="toggle-status" data-id="${p.id}" role="menuitem">
+                    ${isClosed ? 'Reopen Project' : 'Close Project'}
+                  </button>
+                  ${entries === 0 ? `
+                    <button type="button" class="pcard-menu-item pcard-menu-danger" data-card-action="delete-project" data-id="${p.id}" data-name="${escapeHtml(p.name)}" role="menuitem">
+                      Delete Project
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pcard-box pcard-spent-box">
+            <span class="pcard-box-label">TOTAL SPENT</span>
+            <div class="pcard-spent-row">
+              <strong class="pcard-spent-amount">${money.format(spent)}</strong>
+              <span class="pcard-entries-pill">${entries} ${entries === 1 ? 'entry' : 'entries'}</span>
+            </div>
+          </div>
+
+          ${budgetBoxHtml}
+
+          <div class="pcard-contributors">
+            <span class="pcard-contributors-label">Contributors:</span>
+            <div class="pcard-contributors-avatars">
+              <img class="pcard-contrib-avatar" src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(ownerName)}" title="${escapeHtml(ownerName)}" />
+            </div>
+          </div>
+
+          <div class="pcard-footer-actions">
+            ${!isClosed ? `
+              <button type="button" class="pcard-btn pcard-btn-primary" data-card-action="add-expense" data-id="${p.id}">
+                + Expense
+              </button>
+            ` : ''}
+            <button type="button" class="pcard-btn pcard-btn-outline" data-card-action="accounting" data-id="${p.id}">
+              Accounting
+            </button>
+            <button type="button" class="pcard-btn pcard-btn-outline" data-card-action="report" data-id="${p.id}">
+              Report
+            </button>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+function buildGroupedProjectOptions(projects) {
+  if (!projects.length) return '';
+  const groups = new Map();
+  for (const p of projects) {
+    const m = p.projectMonth || 'Other';
+    if (!groups.has(m)) groups.set(m, []);
+    groups.get(m).push(p);
+  }
+  const sortedKeys = Array.from(groups.keys()).sort((a, b) => b.localeCompare(a));
+  return sortedKeys.map(monthKey => {
+    const monthLabel = formatProjectMonth(monthKey, 'long');
+    const items = groups.get(monthKey).map(p =>
+      `<option value="${p.id}">${escapeHtml(p.name)}</option>`
+    ).join('');
+    return `<optgroup label="${escapeHtml(monthLabel)}">${items}</optgroup>`;
+  }).join('');
+}
+
+function renderProjectQuickChips(visibleProjects, activeMonthFilter) {
+  if (!projectQuickChipsBar) return;
+  const activeId = activeProjectSelect ? activeProjectSelect.value : '';
+  const totalCount = visibleProjects.reduce((sum, p) => sum + (Number(p.expenseCount) || 0), 0);
+  const totalSum = visibleProjects.reduce((sum, p) => sum + (Number(p.totalAmount) || 0), 0);
+
+  const allChipLabel = activeMonthFilter
+    ? `All in ${formatProjectMonth(activeMonthFilter, 'short')}`
+    : 'All Projects';
+
+  const chips = [
+    `<button type="button" class="project-chip ${!activeId ? 'active' : ''}" data-project-id="">
+      <span class="project-chip-name">${escapeHtml(allChipLabel)}</span>
+      <span class="project-chip-meta">${totalCount} • ${money.format(totalSum)}</span>
+    </button>`
+  ];
+
+  for (const p of visibleProjects) {
+    const isActive = String(p.id) === String(activeId);
+    const monthBadge = !activeMonthFilter
+      ? `<span class="project-chip-month">${escapeHtml(formatProjectMonth(p.projectMonth, 'short'))}</span>`
+      : '';
+    chips.push(`
+      <button type="button" class="project-chip ${isActive ? 'active' : ''}" data-project-id="${p.id}" title="${escapeHtml(p.description || p.name)}">
+        <span class="project-chip-name">${escapeHtml(p.name)}</span>
+        ${monthBadge}
+        <span class="project-chip-meta">${p.expenseCount || 0} • ${money.format(p.totalAmount || 0)}</span>
+      </button>
+    `);
+  }
+
+  chips.push(`
+    <button type="button" class="project-chip project-chip-add" data-action="create-project" title="Create a new project">
+      + New Project
+    </button>
+  `);
+
+  projectQuickChipsBar.innerHTML = chips.join('');
+}
+
+function renderManageProjectsList() {
+  if (!manageProjectsList) return;
+  if (!allProjects.length) {
+    manageProjectsList.innerHTML = `
+      <div class="empty-state">
+        <p class="empty-title">No projects created yet</p>
+        <p class="empty-desc">Click "+ New Project" to create your first project under any month.</p>
+      </div>`;
+    return;
+  }
+
+  const groups = new Map();
+  for (const p of allProjects) {
+    const m = p.projectMonth || 'Other';
+    if (!groups.has(m)) groups.set(m, []);
+    groups.get(m).push(p);
+  }
+  const sortedMonths = Array.from(groups.keys()).sort((a, b) => b.localeCompare(a));
+
+  manageProjectsList.innerHTML = sortedMonths.map(monthKey => {
+    const monthProjects = groups.get(monthKey);
+    const monthTotal = monthProjects.reduce((sum, p) => sum + (Number(p.totalAmount) || 0), 0);
+    return `
+      <div class="project-month-group">
+        <div class="project-month-group-header">
+          <span class="project-month-group-title">${escapeHtml(formatProjectMonth(monthKey, 'long'))}</span>
+          <span class="project-month-group-meta">${monthProjects.length} project${monthProjects.length === 1 ? '' : 's'} • ${money.format(monthTotal)}</span>
+        </div>
+        <div class="project-month-group-items">
+          ${monthProjects.map(p => `
+            <div class="project-manager-item">
+              <div class="project-manager-info">
+                <div class="project-manager-title-row">
+                  <strong>${escapeHtml(p.name)}</strong>
+                  <span class="project-manager-stats">${p.expenseCount || 0} entries • ${money.format(p.totalAmount || 0)}</span>
+                </div>
+                ${p.description ? `<p class="project-manager-desc">${escapeHtml(p.description)}</p>` : ''}
+              </div>
+              <div class="project-manager-actions">
+                <button type="button" class="pm-btn pm-open" data-action="open" data-id="${p.id}">Select</button>
+                <button type="button" class="pm-btn pm-edit" data-action="edit" data-id="${p.id}">Edit</button>
+                <button type="button" class="pm-btn pm-delete" data-action="delete" data-id="${p.id}" data-name="${escapeHtml(p.name)}">Delete</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
 }
 
 async function loadCategories() {
@@ -517,52 +932,34 @@ function renderDashboard(expenses, summary) {
   const total = Number(summary.totalAmount) || 0;
   const items = Number(summary.totalItems) || 0;
 
-  // Daily Average calculation based on active filter range
+  // Daily Average calculation based on active date filters or project span
   const today = new Date();
   const todayStr = DateRangeUtils.formatLocalDate(today);
-
-  const activePresetBtn = document.querySelector('.preset-btn.active');
-  const activePresetType = activePresetBtn ? activePresetBtn.dataset.range : 'custom';
 
   let daysCount = 1;
   let subText = '';
 
-  if (activePresetType === 'this-week') {
-    const week = DateRangeUtils.getThisWeek(today);
-    daysCount = DateRangeUtils.getDaysInclusive(week.from, week.to);
-    subText = `per day (Sun–Today: ${daysCount} day${daysCount === 1 ? '' : 's'})`;
-  } else if (activePresetType === 'this-month') {
-    const month = DateRangeUtils.getThisMonth(today);
-    daysCount = DateRangeUtils.getDaysInclusive(month.from, month.to);
-    const monthName = today.toLocaleString('en-US', { month: 'short' });
-    subText = `per day (1–${today.getDate()} ${monthName}: ${daysCount} days)`;
-  } else if (activePresetType === 'last-30') {
-    daysCount = 30;
-    subText = `per day (over 30 calendar days)`;
-  } else if (activePresetType === 'this-year') {
-    const yearRange = DateRangeUtils.getThisYear(today);
-    daysCount = DateRangeUtils.getDaysInclusive(yearRange.from, yearRange.to);
-    subText = `per day (Jan 1–Today: ${daysCount} days)`;
-  } else if (activePresetType === 'all') {
-    const allInfo = DateRangeUtils.getAllTime(expenses, today);
-    daysCount = Math.max(1, DateRangeUtils.getDaysInclusive(allInfo.from, allInfo.to));
-    subText = `per day (across ${daysCount} days in record)`;
-  } else if (fromFilter.value && toFilter.value) {
+  if (fromFilter.value && toFilter.value) {
     daysCount = Math.max(1, DateRangeUtils.getDaysInclusive(fromFilter.value, toFilter.value));
     subText = `per day (over ${daysCount} days)`;
   } else if (fromFilter.value) {
     daysCount = Math.max(1, DateRangeUtils.getDaysInclusive(fromFilter.value, todayStr));
     subText = `per day (over ${daysCount} days)`;
   } else {
-    daysCount = Math.max(1, today.getDate());
-    subText = `per day (${daysCount} days)`;
+    const allInfo = DateRangeUtils.getAllTime(expenses, today);
+    daysCount = Math.max(1, DateRangeUtils.getDaysInclusive(allInfo.from, allInfo.to));
+    subText = `per day (across ${daysCount} day${daysCount === 1 ? '' : 's'})`;
   }
 
   const avgPerDay = total > 0 && daysCount > 0 ? (total / daysCount) : 0;
 
   // 1. KPIs
   kpiTotalAmount.textContent = money.format(total);
-  kpiTotalItems.textContent = `${items} transaction${items === 1 ? '' : 's'}`;
+  const selectedProjId = activeProjectSelect ? activeProjectSelect.value : '';
+  const selectedProjObj = selectedProjId ? allProjects.find(p => String(p.id) === String(selectedProjId)) : null;
+  kpiTotalItems.textContent = selectedProjObj
+    ? `${items} transaction${items === 1 ? '' : 's'} in ${selectedProjObj.name}`
+    : `${items} transaction${items === 1 ? '' : 's'}`;
   kpiAvgAmount.textContent = money.format(avgPerDay);
   if (kpiAvgSub) {
     kpiAvgSub.textContent = total > 0 ? subText : 'per day (0 records)';
@@ -645,6 +1042,7 @@ function renderDashboard(expenses, summary) {
             <div class="top-expense-title-group">
               <span class="top-expense-title">${escapeHtml(displayTitle)}</span>
               <div class="top-expense-sub">
+                ${expense.projectName ? `<span class="project-badge" title="${escapeHtml(formatProjectMonth(expense.projectMonth, 'long'))}">${escapeHtml(expense.projectName)}</span>` : ''}
                 <span class="category-badge">${escapeHtml(expense.category)}</span>
                 <span>${formatDate(expense.expenseDate)}</span>
               </div>
@@ -673,34 +1071,15 @@ function renderTimelineChart(expenses) {
     return;
   }
 
-  const activePresetBtn = document.querySelector('.preset-btn.active');
-  const activePresetType = activePresetBtn ? activePresetBtn.dataset.range : 'custom';
-
   let rangeStartStr = fromFilter ? fromFilter.value : '';
   let rangeEndStr = (toFilter && toFilter.value) ? toFilter.value : todayStr;
 
-  if (activePresetType === 'this-week') {
-    const w = DateRangeUtils.getThisWeek(today);
-    rangeStartStr = w.from;
-    rangeEndStr = w.to;
-  } else if (activePresetType === 'this-month') {
-    const m = DateRangeUtils.getThisMonth(today);
-    rangeStartStr = m.from;
-    rangeEndStr = m.to;
-  } else if (activePresetType === 'last-30') {
-    const l = DateRangeUtils.getLast30Days(today);
-    rangeStartStr = l.from;
-    rangeEndStr = l.to;
-  } else if (activePresetType === 'this-year') {
-    const y = DateRangeUtils.getThisYear(today);
-    rangeStartStr = y.from;
-    rangeEndStr = y.to;
-  } else if (activePresetType === 'all' || (!rangeStartStr && !rangeEndStr)) {
+  if (!rangeStartStr) {
     const a = DateRangeUtils.getAllTime(historicalExpenses, today);
     rangeStartStr = a.from;
-    rangeEndStr = a.to;
-  } else if (rangeStartStr && !toFilter.value) {
-    rangeEndStr = todayStr;
+    if (!(toFilter && toFilter.value)) {
+      rangeEndStr = a.to;
+    }
   }
 
   // Safety check on start/end order
@@ -708,7 +1087,7 @@ function renderTimelineChart(expenses) {
     rangeStartStr = rangeEndStr;
   }
 
-  const mode = FinanceAnalytics.determineMode(activePresetType, rangeStartStr, rangeEndStr);
+  const mode = FinanceAnalytics.determineMode('all', rangeStartStr, rangeEndStr);
   const dateMap = FinanceAnalytics.aggregateByDate(historicalExpenses, todayStr);
 
   let sequence = [];
@@ -922,6 +1301,7 @@ function renderExpenses(expenses) {
         <div class="expense-primary">
           <div class="expense-header-line">
             <span class="expense-title">${escapeHtml(displayTitle)}</span>
+            ${expense.projectName ? `<span class="project-badge" title="${escapeHtml(formatProjectMonth(expense.projectMonth, 'long'))}">${escapeHtml(expense.projectName)}</span>` : ''}
             <span class="category-badge">${escapeHtml(expense.category)}</span>
           </div>
           <div class="expense-meta">
@@ -1019,11 +1399,84 @@ async function errorMessage(response, fallback) {
   return body.message || fallback;
 }
 
+function openAddExpenseModal(projectId = null) {
+  if (!addExpenseDialog) return;
+  if (formMessage) formMessage.textContent = '';
+
+  const targetProjectId = projectId !== null && projectId !== undefined
+    ? String(projectId)
+    : (activeProjectSelect && activeProjectSelect.value ? activeProjectSelect.value : '');
+
+  if (expenseProject && targetProjectId) {
+    expenseProject.value = targetProjectId;
+  }
+  if (expenseForm && expenseForm.expenseDate && !expenseForm.expenseDate.value) {
+    expenseForm.expenseDate.value = DateRangeUtils.formatLocalDate(new Date());
+  }
+
+  if (typeof addExpenseDialog.showModal === 'function') {
+    if (!addExpenseDialog.open) addExpenseDialog.showModal();
+  } else {
+    addExpenseDialog.classList.add('dialog-fallback-open');
+    addExpenseDialog.setAttribute('open', '');
+  }
+
+  requestAnimationFrame(() => {
+    if (expenseCategory && !expenseCategory.value) {
+      expenseCategory.focus();
+    } else if (expenseForm && expenseForm.amount) {
+      expenseForm.amount.focus();
+    }
+  });
+}
+
+function closeAddExpenseModal() {
+  if (!addExpenseDialog) return;
+  if (typeof addExpenseDialog.close === 'function' && addExpenseDialog.open) {
+    addExpenseDialog.close();
+  } else {
+    addExpenseDialog.removeAttribute('open');
+  }
+  addExpenseDialog.classList.remove('dialog-fallback-open');
+}
+
+if (openAddExpenseBtn) {
+  openAddExpenseBtn.addEventListener('click', () => openAddExpenseModal());
+}
+if (openAddExpenseToolbarBtn) {
+  openAddExpenseToolbarBtn.addEventListener('click', () => openAddExpenseModal());
+}
+if (closeAddExpenseDialog) {
+  closeAddExpenseDialog.addEventListener('click', closeAddExpenseModal);
+}
+if (addExpenseDialog) {
+  addExpenseDialog.addEventListener('click', event => {
+    if (event.target === addExpenseDialog) closeAddExpenseModal();
+  });
+}
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !addExpenseDialog || !addExpenseDialog.classList.contains('dialog-fallback-open')) {
+    return;
+  }
+  const nestedOpen = (categoryDialog && (categoryDialog.open || categoryDialog.classList.contains('dialog-fallback-open')))
+    || (projectDialog && (projectDialog.open || projectDialog.classList.contains('dialog-fallback-open')));
+  if (!nestedOpen) {
+    closeAddExpenseModal();
+  }
+});
+
 // Form Handlers
 expenseForm.addEventListener('submit', async event => {
   event.preventDefault();
   formMessage.textContent = '';
   const data = Object.fromEntries(new FormData(expenseForm));
+  const submittedProjectId = data.projectId;
+  if (!submittedProjectId) {
+    formMessage.textContent = 'Please select or create a project first.';
+    showToast('Project Required', 'Select an existing project or create a new one first.', 'error');
+    return;
+  }
+  data.projectId = Number(submittedProjectId);
   data.amount = Number(data.amount);
   data.title = (data.note && data.note.trim()) ? data.note.trim() : data.category;
   try {
@@ -1034,10 +1487,14 @@ expenseForm.addEventListener('submit', async event => {
     });
     if (!response.ok) throw new Error(await errorMessage(response, 'Could not add the expense.'));
     expenseForm.reset();
-    expenseForm.expenseDate.value = formatLocalDate(new Date());
+    expenseForm.expenseDate.value = DateRangeUtils.formatLocalDate(new Date());
+    if (expenseProject && submittedProjectId) {
+      expenseProject.value = submittedProjectId;
+    }
+    closeAddExpenseModal();
     showToast('Expense Added', `"${data.title}" was recorded successfully.`, 'success');
     currentExpensePage = 1;
-    await loadExpenses();
+    await Promise.all([loadProjects(), loadExpenses()]);
   } catch (error) {
     formMessage.textContent = error.message;
     showToast('Failed to Add Expense', error.message, 'error');
@@ -1066,7 +1523,7 @@ categoryForm.addEventListener('submit', async event => {
 });
 
 // Category Dialog Handlers
-document.querySelector('#openCategoryDialog').addEventListener('click', () => {
+function openCategoryModal() {
   categoryMessage.textContent = '';
   if (typeof categoryDialog.showModal === 'function') {
     categoryDialog.showModal();
@@ -1075,7 +1532,12 @@ document.querySelector('#openCategoryDialog').addEventListener('click', () => {
     categoryDialog.setAttribute('open', '');
   }
   categoryName.focus();
-});
+}
+
+document.querySelector('#openCategoryDialog').addEventListener('click', openCategoryModal);
+if (openCategoryFromSectionBtn) {
+  openCategoryFromSectionBtn.addEventListener('click', openCategoryModal);
+}
 
 function closeCategoryDialog() {
   if (typeof categoryDialog.close === 'function' && categoryDialog.open) {
@@ -1157,67 +1619,431 @@ categoryList.addEventListener('click', async event => {
   }
 });
 
-function syncPresetButtonsWithFilters() {
-  const fromVal = fromFilter ? fromFilter.value : '';
-  const toVal = toFilter ? toFilter.value : '';
-  const now = new Date();
+// Project Dialog & Toolbar Handlers
+function openProjectModal(projectToEdit = null, context = 'toolbar') {
+  if (!projectDialog) return;
+  projectFormContext = context;
+  projectMessage.textContent = '';
 
-  let matchingRange = null;
-  if (!fromVal && !toVal) {
-    matchingRange = 'all';
+  if (projectToEdit) {
+    projectDialogTitle.textContent = 'Edit Project';
+    projectDialogSubtitle.textContent = 'Update project name, month, budget, or status.';
+    saveProjectSubmitBtn.textContent = 'Save Changes';
+    projectIdInput.value = projectToEdit.id;
+    projectNameInput.value = projectToEdit.name || '';
+    projectMonthInput.value = projectToEdit.projectMonth || getCurrentMonthKey();
+    if (projectBudgetInput) {
+      projectBudgetInput.value = (projectToEdit.budget !== null && projectToEdit.budget !== undefined) ? projectToEdit.budget : '';
+    }
+    if (projectStatusFieldWrap) projectStatusFieldWrap.style.display = 'block';
+    if (projectStatusSelect) projectStatusSelect.value = (projectToEdit.status || 'ACTIVE').toUpperCase();
+    projectDescriptionInput.value = projectToEdit.description || '';
   } else {
-    const week = DateRangeUtils.getThisWeek(now);
-    const month = DateRangeUtils.getThisMonth(now);
-    const last30 = DateRangeUtils.getLast30Days(now);
-    const year = DateRangeUtils.getThisYear(now);
-
-    if (fromVal === week.from && toVal === week.to) matchingRange = 'this-week';
-    else if (fromVal === month.from && toVal === month.to) matchingRange = 'this-month';
-    else if (fromVal === last30.from && toVal === last30.to) matchingRange = 'last-30';
-    else if (fromVal === year.from && toVal === year.to) matchingRange = 'this-year';
+    projectDialogTitle.textContent = 'Create New Project';
+    projectDialogSubtitle.textContent = 'Organize expenses into projects. You can create multiple projects in any month.';
+    saveProjectSubmitBtn.textContent = 'Create Project';
+    projectIdInput.value = '';
+    projectNameInput.value = '';
+    projectMonthInput.value = (projectMonthFilter && projectMonthFilter.value) ? projectMonthFilter.value : getCurrentMonthKey();
+    if (projectBudgetInput) projectBudgetInput.value = '';
+    if (projectStatusFieldWrap) projectStatusFieldWrap.style.display = 'none';
+    if (projectStatusSelect) projectStatusSelect.value = 'ACTIVE';
+    projectDescriptionInput.value = '';
   }
 
-  document.querySelectorAll('.preset-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.range === matchingRange);
+  if (typeof projectDialog.showModal === 'function') {
+    projectDialog.showModal();
+  } else {
+    projectDialog.classList.add('dialog-fallback-open');
+    projectDialog.setAttribute('open', '');
+  }
+  projectNameInput.focus();
+}
+
+function closeProjectModal() {
+  if (!projectDialog) return;
+  if (typeof projectDialog.close === 'function' && projectDialog.open) {
+    projectDialog.close();
+  } else {
+    projectDialog.removeAttribute('open');
+  }
+  projectDialog.classList.remove('dialog-fallback-open');
+}
+
+function openManageProjectsModal() {
+  if (!manageProjectsDialog) return;
+  renderManageProjectsList();
+  if (typeof manageProjectsDialog.showModal === 'function') {
+    manageProjectsDialog.showModal();
+  } else {
+    manageProjectsDialog.classList.add('dialog-fallback-open');
+    manageProjectsDialog.setAttribute('open', '');
+  }
+}
+
+function closeManageProjectsModal() {
+  if (!manageProjectsDialog) return;
+  if (typeof manageProjectsDialog.close === 'function' && manageProjectsDialog.open) {
+    manageProjectsDialog.close();
+  } else {
+    manageProjectsDialog.removeAttribute('open');
+  }
+  manageProjectsDialog.classList.remove('dialog-fallback-open');
+}
+
+if (openNewProjectBtn) {
+  openNewProjectBtn.addEventListener('click', () => openProjectModal(null, 'toolbar'));
+}
+if (projectsSectionCreateBtn) {
+  projectsSectionCreateBtn.addEventListener('click', () => openProjectModal(null, 'toolbar'));
+}
+if (emptyStateCreateProjectBtn) {
+  emptyStateCreateProjectBtn.addEventListener('click', () => openProjectModal(null, 'toolbar'));
+}
+if (openProjectDialogFromForm) {
+  openProjectDialogFromForm.addEventListener('click', () => openProjectModal(null, 'expenseForm'));
+}
+if (openManageProjectsBtn) {
+  openManageProjectsBtn.addEventListener('click', openManageProjectsModal);
+}
+if (createProjectFromManagerBtn) {
+  createProjectFromManagerBtn.addEventListener('click', () => openProjectModal(null, 'manager'));
+}
+if (cancelProjectDialog) {
+  cancelProjectDialog.addEventListener('click', closeProjectModal);
+}
+if (closeManageProjectsDialog) {
+  closeManageProjectsDialog.addEventListener('click', closeManageProjectsModal);
+}
+if (projectDialog) {
+  projectDialog.addEventListener('click', event => {
+    if (event.target === projectDialog) closeProjectModal();
+  });
+}
+if (manageProjectsDialog) {
+  manageProjectsDialog.addEventListener('click', event => {
+    if (event.target === manageProjectsDialog) closeManageProjectsModal();
   });
 }
 
-function applyDateFilterPreset(range) {
-  const now = new Date();
-  if (range === 'all') {
-    if (fromFilter) fromFilter.value = '';
-    if (toFilter) toFilter.value = '';
-  } else if (range === 'this-week') {
-    const week = DateRangeUtils.getThisWeek(now);
-    if (fromFilter) fromFilter.value = week.from;
-    if (toFilter) toFilter.value = week.to;
-  } else if (range === 'this-month') {
-    const month = DateRangeUtils.getThisMonth(now);
-    if (fromFilter) fromFilter.value = month.from;
-    if (toFilter) toFilter.value = month.to;
-  } else if (range === 'last-30') {
-    const last30 = DateRangeUtils.getLast30Days(now);
-    if (fromFilter) fromFilter.value = last30.from;
-    if (toFilter) toFilter.value = last30.to;
-  } else if (range === 'this-year') {
-    const year = DateRangeUtils.getThisYear(now);
-    if (fromFilter) fromFilter.value = year.from;
-    if (toFilter) toFilter.value = year.to;
+function closeProjectCategoryDetailsModal() {
+  if (!projectCategoryDetailsDialog) return;
+  if (typeof projectCategoryDetailsDialog.close === 'function' && projectCategoryDetailsDialog.open) {
+    projectCategoryDetailsDialog.close();
+  } else {
+    projectCategoryDetailsDialog.removeAttribute('open');
   }
+  projectCategoryDetailsDialog.classList.remove('dialog-fallback-open');
+}
 
-  document.querySelectorAll('.preset-btn').forEach(b => {
-    b.classList.toggle('active', b.dataset.range === range);
+if (closeProjectCatDetailsDialog) {
+  closeProjectCatDetailsDialog.addEventListener('click', closeProjectCategoryDetailsModal);
+}
+if (projectCategoryDetailsDialog) {
+  projectCategoryDetailsDialog.addEventListener('click', event => {
+    if (event.target === projectCategoryDetailsDialog) closeProjectCategoryDetailsModal();
   });
 }
 
-// Default date range preset: This Month
-applyDateFilterPreset('this-month');
+async function openProjectCategoryDetailsModal(projectId) {
+  const project = allProjects.find(p => String(p.id) === String(projectId));
+  if (!project || !projectCategoryDetailsDialog) return;
+
+  projectCatDetailsTitle.textContent = `${project.name} — Categories`;
+  projectCatDetailsSubtitle.textContent = `${formatProjectMonth(project.projectMonth, 'long')} • ${project.expenseCount || 0} entries (${money.format(project.totalAmount || 0)})`;
+  projectCatDetailsBody.innerHTML = '<p class="empty">Loading category breakdown...</p>';
+
+  if (typeof projectCategoryDetailsDialog.showModal === 'function') {
+    projectCategoryDetailsDialog.showModal();
+  } else {
+    projectCategoryDetailsDialog.classList.add('dialog-fallback-open');
+    projectCategoryDetailsDialog.setAttribute('open', '');
+  }
+
+  try {
+    const res = await apiFetch(`/api/expenses/summary?projectId=${project.id}`);
+    if (!res.ok) throw new Error('Could not load category summary.');
+    const summary = await res.json();
+    const total = Number(summary.totalAmount) || 0;
+    const entries = Object.entries(summary.totalByCategory || {}).sort((a, b) => Number(b[1]) - Number(a[1]));
+
+    if (!entries.length) {
+      projectCatDetailsBody.innerHTML = '<p class="empty">No expenses logged in this project yet.</p>';
+      return;
+    }
+
+    projectCatDetailsBody.innerHTML = entries.map(([catName, catTotal], idx) => {
+      const amt = Number(catTotal) || 0;
+      const pct = total > 0 ? ((amt / total) * 100).toFixed(1) : '0';
+      const gradient = PALETTE[idx % PALETTE.length];
+      return `
+        <div class="breakdown-item">
+          <div class="breakdown-info">
+            <div class="breakdown-name-group">
+              <span class="breakdown-name">${escapeHtml(catName)}</span>
+            </div>
+            <div class="breakdown-stats">
+              <span class="breakdown-amount">${money.format(amt)}</span>
+              <span class="breakdown-percentage">${pct}%</span>
+            </div>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" style="width: ${pct}%; background: ${gradient};"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch (err) {
+    projectCatDetailsBody.innerHTML = `<p class="empty">${escapeHtml(err.message)}</p>`;
+  }
+}
+
+if (projectsStatusTabs) {
+  projectsStatusTabs.addEventListener('click', event => {
+    const btn = event.target.closest('.projects-status-btn');
+    if (!btn) return;
+    projectsStatusFilter = btn.dataset.status || 'ALL';
+    projectsStatusTabs.querySelectorAll('.projects-status-btn').forEach(b => {
+      b.classList.toggle('active', b === btn);
+    });
+    renderProjectsCardsGrid();
+  });
+}
+
+function closeAllProjectCardMenus() {
+  if (!projectsCardsGrid) return;
+  projectsCardsGrid.querySelectorAll('.pcard-menu-wrap.open').forEach(wrap => {
+    wrap.classList.remove('open');
+    const toggle = wrap.querySelector('.pcard-menu-toggle');
+    if (toggle) toggle.setAttribute('aria-expanded', 'false');
+  });
+}
+
+document.addEventListener('click', event => {
+  if (!event.target.closest('.pcard-menu-wrap')) {
+    closeAllProjectCardMenus();
+  }
+});
+
+if (projectsCardsGrid) {
+  projectsCardsGrid.addEventListener('click', async event => {
+    const menuToggle = event.target.closest('.pcard-menu-toggle');
+    if (menuToggle) {
+      event.stopPropagation();
+      const wrap = menuToggle.closest('.pcard-menu-wrap');
+      const wasOpen = wrap && wrap.classList.contains('open');
+      closeAllProjectCardMenus();
+      if (wrap && !wasOpen) {
+        wrap.classList.add('open');
+        menuToggle.setAttribute('aria-expanded', 'true');
+      }
+      return;
+    }
+
+    const btn = event.target.closest('[data-card-action]');
+    if (!btn) return;
+    closeAllProjectCardMenus();
+    const action = btn.dataset.cardAction;
+    const id = btn.dataset.id;
+    const project = allProjects.find(p => String(p.id) === String(id));
+    if (!project) return;
+
+    if (action === 'add-expense') {
+      openAddExpenseModal(project.id);
+    } else if (action === 'accounting' || action === 'report') {
+      if (projectMonthFilter && projectMonthFilter.value && projectMonthFilter.value !== project.projectMonth) {
+        projectMonthFilter.value = project.projectMonth;
+        renderProjectsUI();
+      }
+      if (activeProjectSelect) activeProjectSelect.value = String(project.id);
+      if (expenseProject) expenseProject.value = String(project.id);
+      const activeMonthFilter = projectMonthFilter ? projectMonthFilter.value : '';
+      const visibleProjects = activeMonthFilter
+        ? allProjects.filter(p => p.projectMonth === activeMonthFilter)
+        : allProjects;
+      renderProjectQuickChips(visibleProjects, activeMonthFilter);
+
+      switchMainTab(action === 'report' ? 'dashboard' : 'expenses');
+      currentExpensePage = 1;
+      await loadExpenses();
+    } else if (action === 'category-details') {
+      openProjectCategoryDetailsModal(project.id);
+    } else if (action === 'edit-project') {
+      openProjectModal(project, 'toolbar');
+    } else if (action === 'toggle-status') {
+      const isClosed = (project.status || 'ACTIVE').toUpperCase() === 'CLOSED';
+      const endpoint = isClosed ? `/api/projects/${project.id}/reopen` : `/api/projects/${project.id}/close`;
+      try {
+        const res = await apiFetch(endpoint, { method: 'POST' });
+        if (!res.ok) throw new Error(await errorMessage(res, 'Could not update project status.'));
+        showToast(
+          isClosed ? 'Project Reopened' : 'Project Closed',
+          `"${project.name}" is now ${isClosed ? 'Active' : 'Closed'}.`,
+          'success'
+        );
+        await loadProjects();
+      } catch (err) {
+        showToast('Status Update Failed', err.message, 'error');
+      }
+    } else if (action === 'delete-project') {
+      if (!window.confirm(`Delete project "${project.name}"?`)) return;
+      try {
+        const res = await apiFetch(`/api/projects/${project.id}`, { method: 'DELETE' });
+        if (!res.ok) throw new Error(await errorMessage(res, 'Could not delete project.'));
+        showToast('Project Deleted', `Project "${project.name}" was removed.`, 'success');
+        await loadProjects();
+        await loadExpenses();
+      } catch (err) {
+        showToast('Cannot Delete Project', err.message, 'error');
+      }
+    }
+  });
+}
+
+if (projectForm) {
+  projectForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    projectMessage.textContent = '';
+    const editingId = projectIdInput.value;
+    const rawBudget = projectBudgetInput ? projectBudgetInput.value.trim() : '';
+    const payload = {
+      name: projectNameInput.value.trim(),
+      projectMonth: projectMonthInput.value,
+      description: projectDescriptionInput.value.trim(),
+      budget: rawBudget !== '' ? Number(rawBudget) : null,
+      status: editingId && projectStatusSelect ? projectStatusSelect.value : 'ACTIVE'
+    };
+
+    try {
+      const response = await apiFetch(editingId ? `/api/projects/${editingId}` : '/api/projects', {
+        method: editingId ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!response.ok) throw new Error(await errorMessage(response, 'Could not save project.'));
+      const saved = await response.json();
+      closeProjectModal();
+
+      // If filtering by a different month, switch month filter to the saved project's month or clear it
+      if (projectMonthFilter && projectMonthFilter.value && projectMonthFilter.value !== saved.projectMonth) {
+        projectMonthFilter.value = saved.projectMonth;
+      }
+
+      await loadProjects();
+
+      if (projectFormContext === 'expenseForm' && expenseProject) {
+        expenseProject.value = String(saved.id);
+      } else if (projectFormContext === 'toolbar' && activeProjectSelect) {
+        activeProjectSelect.value = String(saved.id);
+        if (expenseProject) expenseProject.value = String(saved.id);
+        renderProjectQuickChips(
+          projectMonthFilter && projectMonthFilter.value
+            ? allProjects.filter(p => p.projectMonth === projectMonthFilter.value)
+            : allProjects,
+          projectMonthFilter ? projectMonthFilter.value : ''
+        );
+      }
+
+      showToast(
+        editingId ? 'Project Updated' : 'Project Created',
+        `"${saved.name}" (${formatProjectMonth(saved.projectMonth, 'short')}) saved.`,
+        'success'
+      );
+      currentExpensePage = 1;
+      await loadExpenses();
+    } catch (error) {
+      projectMessage.textContent = error.message;
+    }
+  });
+}
+
+if (manageProjectsList) {
+  manageProjectsList.addEventListener('click', async event => {
+    const btn = event.target.closest('[data-action]');
+    if (!btn) return;
+    const { action, id, name } = btn.dataset;
+    const project = allProjects.find(p => String(p.id) === String(id));
+
+    if (action === 'open' && project) {
+      if (projectMonthFilter) projectMonthFilter.value = project.projectMonth || '';
+      renderProjectsUI();
+      if (activeProjectSelect) activeProjectSelect.value = String(project.id);
+      if (expenseProject) expenseProject.value = String(project.id);
+      renderProjectQuickChips(
+        projectMonthFilter && projectMonthFilter.value
+          ? allProjects.filter(p => p.projectMonth === projectMonthFilter.value)
+          : allProjects,
+        projectMonthFilter ? projectMonthFilter.value : ''
+      );
+      closeManageProjectsModal();
+      currentExpensePage = 1;
+      await loadExpenses();
+    } else if (action === 'edit' && project) {
+      openProjectModal(project, 'manager');
+    } else if (action === 'delete') {
+      if (!window.confirm(`Delete project "${name || ''}"?`)) return;
+      try {
+        const response = await apiFetch(`/api/projects/${id}`, { method: 'DELETE' });
+        if (!response.ok) {
+          const msg = await errorMessage(response, 'Could not delete project.');
+          showToast('Cannot Delete Project', msg, 'error');
+          return;
+        }
+        showToast('Project Deleted', `Project "${name || ''}" was removed.`, 'success');
+        await loadProjects();
+        await loadExpenses();
+      } catch (err) {
+        showToast('Network Error', err.message, 'error');
+      }
+    }
+  });
+}
+
+if (activeProjectSelect) {
+  activeProjectSelect.addEventListener('change', () => {
+    currentExpensePage = 1;
+    if (activeProjectSelect.value && expenseProject) {
+      expenseProject.value = activeProjectSelect.value;
+    }
+    const activeMonthFilter = projectMonthFilter ? projectMonthFilter.value : '';
+    const visibleProjects = activeMonthFilter
+      ? allProjects.filter(p => p.projectMonth === activeMonthFilter)
+      : allProjects;
+    renderProjectQuickChips(visibleProjects, activeMonthFilter);
+    loadExpenses().catch(showLoadError);
+  });
+}
+
+if (projectQuickChipsBar) {
+  projectQuickChipsBar.addEventListener('click', event => {
+    const addBtn = event.target.closest('[data-action="create-project"]');
+    if (addBtn) {
+      openProjectModal(null, 'toolbar');
+      return;
+    }
+    const chip = event.target.closest('.project-chip[data-project-id]');
+    if (!chip) return;
+    const projectId = chip.dataset.projectId || '';
+    if (activeProjectSelect) {
+      activeProjectSelect.value = projectId;
+    }
+    if (projectId && expenseProject) {
+      expenseProject.value = projectId;
+    }
+    const activeMonthFilter = projectMonthFilter ? projectMonthFilter.value : '';
+    const visibleProjects = activeMonthFilter
+      ? allProjects.filter(p => p.projectMonth === activeMonthFilter)
+      : allProjects;
+    renderProjectQuickChips(visibleProjects, activeMonthFilter);
+    currentExpensePage = 1;
+    loadExpenses().catch(showLoadError);
+  });
+}
 
 // Filters
 for (const filter of [categoryFilter, fromFilter, toFilter]) {
   filter.addEventListener('change', () => {
     currentExpensePage = 1;
-    syncPresetButtonsWithFilters();
     loadExpenses().catch(showLoadError);
   });
 }
@@ -1228,6 +2054,9 @@ function openEditExpenseModal(id) {
   if (!expense) return;
 
   editExpenseId.value = expense.id;
+  if (editExpenseProject) {
+    editExpenseProject.value = expense.projectId ? String(expense.projectId) : '';
+  }
   editExpenseTitle.value = expense.title;
   editExpenseAmount.value = expense.amount;
   editExpenseCategory.value = expense.category;
@@ -1276,6 +2105,7 @@ if (editExpenseForm) {
     const id = editExpenseId.value;
     const data = Object.fromEntries(new FormData(editExpenseForm));
     data.amount = Number(data.amount);
+    data.projectId = data.projectId ? Number(data.projectId) : null;
     delete data.id;
     data.title = (data.note && data.note.trim()) ? data.note.trim() : (data.category || (editExpenseTitle ? editExpenseTitle.value : ''));
 
@@ -1289,7 +2119,7 @@ if (editExpenseForm) {
       closeEditExpenseModal();
       showToast('Expense Updated', `"${data.title}" was updated successfully.`, 'success');
       currentExpensePage = 1;
-      await loadExpenses();
+      await Promise.all([loadProjects(), loadExpenses()]);
     } catch (error) {
       editExpenseMessage.textContent = error.message;
       showToast('Update Failed', error.message, 'error');
@@ -1315,7 +2145,7 @@ expenseList.addEventListener('click', async event => {
       }
       showToast('Expense Deleted', 'Transaction removed.', 'success');
       currentExpensePage = 1;
-      await loadExpenses();
+      await Promise.all([loadProjects(), loadExpenses()]);
     } catch (err) {
       showToast('Error', err.message, 'error');
     }
@@ -1392,6 +2222,7 @@ function switchModule(moduleName, saveState = true) {
   if (moduleHeaderTitle) moduleHeaderTitle.textContent = MODULES[moduleName].title;
   if (moduleHeaderSubtitle) moduleHeaderSubtitle.textContent = MODULES[moduleName].subtitle;
   if (moduleBrandBadgeText) moduleBrandBadgeText.textContent = MODULES[moduleName].badge;
+  if (topbarBrandIcon) topbarBrandIcon.textContent = moduleName === 'trips' ? 'T' : 'E';
 
   // 4. Update switcher tabs
   const isExp = moduleName === 'expenses';
@@ -1414,16 +2245,26 @@ function switchModule(moduleName, saveState = true) {
 
   // 6. Update View Sections
   if (isExp) {
+    const isProjectsView = viewProjectsBtn && viewProjectsBtn.classList.contains('active');
     const isExpensesView = viewExpensesBtn && viewExpensesBtn.classList.contains('active');
-    if (dashboardSection) dashboardSection.classList.toggle('active', !isExpensesView);
+    const isCategoriesView = viewCategoriesBtn && viewCategoriesBtn.classList.contains('active');
+    const isDashboardView = !isProjectsView && !isExpensesView && !isCategoriesView;
+    const showProjectToolbar = isDashboardView || isExpensesView;
+    if (projectsSection) projectsSection.classList.toggle('active', isProjectsView);
+    if (dashboardSection) dashboardSection.classList.toggle('active', isDashboardView);
     if (expensesSection) expensesSection.classList.toggle('active', isExpensesView);
+    if (categoriesSection) categoriesSection.classList.toggle('active', isCategoriesView);
     if (tripsSection) tripsSection.classList.remove('active');
-    if (quickDatePresets) quickDatePresets.style.display = 'flex';
+    if (projectToolbarBar) projectToolbarBar.style.display = showProjectToolbar ? 'flex' : 'none';
+    if (projectQuickChipsBar) projectQuickChipsBar.style.display = showProjectToolbar ? 'flex' : 'none';
   } else {
+    if (projectsSection) projectsSection.classList.remove('active');
     if (dashboardSection) dashboardSection.classList.remove('active');
     if (expensesSection) expensesSection.classList.remove('active');
+    if (categoriesSection) categoriesSection.classList.remove('active');
     if (tripsSection) tripsSection.classList.add('active');
-    if (quickDatePresets) quickDatePresets.style.display = 'none';
+    if (projectToolbarBar) projectToolbarBar.style.display = 'none';
+    if (projectQuickChipsBar) projectQuickChipsBar.style.display = 'none';
 
     // Trigger trip manager load
     if (window.tripManager && typeof window.tripManager.onViewActivated === 'function') {
@@ -1450,23 +2291,31 @@ function switchMainTab(target) {
   }
 
   switchModule('expenses', false);
+  const isProjects = target === 'projects';
   const isDashboard = target === 'dashboard';
   const isExpenses = target === 'expenses';
+  const isCategories = target === 'categories';
+  const showProjectToolbar = isDashboard || isExpenses;
 
-  if (viewDashboardBtn) {
-    viewDashboardBtn.classList.toggle('active', isDashboard);
-    viewDashboardBtn.setAttribute('aria-selected', isDashboard ? 'true' : 'false');
-  }
+  const navPairs = [
+    [viewProjectsBtn, isProjects],
+    [viewDashboardBtn, isDashboard],
+    [viewExpensesBtn, isExpenses],
+    [viewCategoriesBtn, isCategories]
+  ];
+  navPairs.forEach(([btn, active]) => {
+    if (!btn) return;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
 
-  if (viewExpensesBtn) {
-    viewExpensesBtn.classList.toggle('active', isExpenses);
-    viewExpensesBtn.setAttribute('aria-selected', isExpenses ? 'true' : 'false');
-  }
-
+  if (projectsSection) projectsSection.classList.toggle('active', isProjects);
   if (dashboardSection) dashboardSection.classList.toggle('active', isDashboard);
   if (expensesSection) expensesSection.classList.toggle('active', isExpenses);
+  if (categoriesSection) categoriesSection.classList.toggle('active', isCategories);
   if (tripsSection) tripsSection.classList.remove('active');
-  if (quickDatePresets) quickDatePresets.style.display = 'flex';
+  if (projectToolbarBar) projectToolbarBar.style.display = showProjectToolbar ? 'flex' : 'none';
+  if (projectQuickChipsBar) projectQuickChipsBar.style.display = showProjectToolbar ? 'flex' : 'none';
 }
 
 if (moduleSwitchExpenses) {
@@ -1496,8 +2345,10 @@ if (moduleSwitchTrips) {
   });
 });
 
+if (viewProjectsBtn) viewProjectsBtn.addEventListener('click', () => switchMainTab('projects'));
 if (viewDashboardBtn) viewDashboardBtn.addEventListener('click', () => switchMainTab('dashboard'));
 if (viewExpensesBtn) viewExpensesBtn.addEventListener('click', () => switchMainTab('expenses'));
+if (viewCategoriesBtn) viewCategoriesBtn.addEventListener('click', () => switchMainTab('categories'));
 if (viewTripsBtn) viewTripsBtn.addEventListener('click', () => switchMainTab('trips'));
 
 // Export core utilities for modular components
@@ -1509,18 +2360,6 @@ window.formatDate = formatDate;
 window.errorMessage = errorMessage;
 window.switchMainTab = switchMainTab;
 window.switchModule = switchModule;
-
-// Quick Date Presets
-if (quickDatePresets) {
-  quickDatePresets.addEventListener('click', event => {
-    const btn = event.target.closest('.preset-btn');
-    if (!btn) return;
-
-    currentExpensePage = 1;
-    applyDateFilterPreset(btn.dataset.range);
-    loadExpenses().catch(showLoadError);
-  });
-}
 
 function showLoadError() {
   expenseList.innerHTML = '<p class="empty">Could not reach the API. Is the server running?</p>';
@@ -1546,6 +2385,10 @@ async function checkAuth() {
     }
 
     const avatarUrl = data.picture || `https://ui-avatars.com/api/?name=${encodeURIComponent(data.name || 'User')}&background=0f766e&color=fff&size=128`;
+    currentUserProfile = {
+      name: data.name || 'Account Owner',
+      picture: avatarUrl
+    };
 
     if (loginLinkBtn) {
       loginLinkBtn.style.display = 'none';
@@ -1666,9 +2509,12 @@ checkAuth().then(authenticated => {
       return 'expenses';
     })();
     switchModule(initialModule, false);
+    if (initialModule === 'expenses') {
+      switchMainTab('projects');
+    }
 
-    applyDateFilterPreset('this-month');
-
-    Promise.all([loadCategories(), loadExpenses()]).catch(showLoadError);
+    Promise.all([loadCategories(), loadProjects()])
+      .then(() => loadExpenses())
+      .catch(showLoadError);
   }
 });

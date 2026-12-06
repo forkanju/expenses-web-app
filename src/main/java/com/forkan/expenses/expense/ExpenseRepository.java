@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface ExpenseRepository extends JpaRepository<Expense, Long>, JpaSpecificationExecutor<Expense> {
@@ -14,6 +15,17 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long>, JpaSpec
     boolean existsByCategory(String category);
     boolean existsByCategoryIgnoreCase(String category);
     boolean existsByCategoryIgnoreCaseAndUserId(String category, String userId);
+
+    boolean existsByProjectId(Long projectId);
+    boolean existsByProjectIdAndUserId(Long projectId, String userId);
+
+    List<Expense> findAllByUserIdAndProjectIsNull(String userId);
+
+    @Query("select e.project.id, count(e), count(distinct lower(e.category)), coalesce(sum(e.amount), 0) from Expense e where e.userId = :userId and e.project is not null group by e.project.id")
+    List<Object[]> summarizeByProjectForUser(@Param("userId") String userId);
+
+    @Query("select e.project.id, count(e), count(distinct lower(e.category)), coalesce(sum(e.amount), 0) from Expense e where e.project is not null group by e.project.id")
+    List<Object[]> summarizeByProject();
 
     @Modifying
     @Query("update Expense expense set expense.category = :newName where lower(expense.category) = lower(:oldName)")

@@ -3,8 +3,10 @@ package com.forkan.expenses.security;
 import com.forkan.expenses.category.Category;
 import com.forkan.expenses.category.CategoryRepository;
 import com.forkan.expenses.expense.ExpenseRepository;
+import com.forkan.expenses.project.ExpenseProjectRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +20,7 @@ public class LegacyDataMigrationService {
 
     private final ExpenseRepository expenseRepository;
     private final CategoryRepository categoryRepository;
+    private final ExpenseProjectRepository projectRepository;
 
     @Value("${app.legacy-migration.owner-sub:}")
     private String ownerSub;
@@ -39,9 +42,17 @@ public class LegacyDataMigrationService {
             "Other"
     );
 
-    public LegacyDataMigrationService(ExpenseRepository expenseRepository, CategoryRepository categoryRepository) {
+    @Autowired
+    public LegacyDataMigrationService(ExpenseRepository expenseRepository,
+                                      CategoryRepository categoryRepository,
+                                      ExpenseProjectRepository projectRepository) {
         this.expenseRepository = expenseRepository;
         this.categoryRepository = categoryRepository;
+        this.projectRepository = projectRepository;
+    }
+
+    public LegacyDataMigrationService(ExpenseRepository expenseRepository, CategoryRepository categoryRepository) {
+        this(expenseRepository, categoryRepository, null);
     }
 
     public boolean shouldMigrate(String userSub, String userEmail) {
@@ -63,18 +74,20 @@ public class LegacyDataMigrationService {
 
         long unassignedExpenses = expenseRepository.countByUserIdIsNull();
         long unassignedCategories = categoryRepository.countByUserIdIsNull();
+        long unassignedProjects = projectRepository != null ? projectRepository.countByUserIdIsNull() : 0;
 
-        if (unassignedExpenses == 0 && unassignedCategories == 0) {
+        if (unassignedExpenses == 0 && unassignedCategories == 0 && unassignedProjects == 0) {
             log.info("No unassigned legacy records to migrate.");
             return 0;
         }
 
         int migratedCats = categoryRepository.claimUnassignedCategories(targetSub);
+        int migratedProjects = projectRepository != null ? projectRepository.claimUnassignedProjects(targetSub) : 0;
         int migratedExps = expenseRepository.claimUnassignedExpenses(targetSub);
 
-        log.info("Successfully migrated legacy data to user '{}': {} categories, {} expenses.",
-                targetSub, migratedCats, migratedExps);
-        return migratedCats + migratedExps;
+        log.info("Successfully migrated legacy data to user '{}': {} categories, {} projects, {} expenses.",
+                targetSub, migratedCats, migratedProjects, migratedExps);
+        return migratedCats + migratedProjects + migratedExps;
     }
 
     @Transactional
