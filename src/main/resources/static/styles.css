@@ -1639,13 +1639,18 @@ input[type="month"]::-webkit-date-and-time-value {
 
 input[type="month"]::-webkit-datetime-edit {
   display: flex;
+  align-items: center;
   justify-content: flex-start;
+  height: 100%;
   padding: 0;
   text-align: left !important;
 }
 
 input[type="month"]::-webkit-datetime-edit-fields-wrapper {
+  display: flex;
+  align-items: center;
   justify-content: flex-start;
+  height: 100%;
   padding: 0;
 }
 
