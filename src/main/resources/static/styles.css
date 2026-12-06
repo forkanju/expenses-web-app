@@ -1617,7 +1617,20 @@ input[type="date"] {
   line-height: normal;
 }
 
-input[type="date"]::-webkit-date-and-time-value {
+input[type="month"] {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  height: var(--control-height);
+  min-height: var(--control-height);
+  line-height: normal;
+  text-align: left;
+}
+
+input[type="date"]::-webkit-date-and-time-value,
+input[type="month"]::-webkit-date-and-time-value {
   text-align: left;
   min-height: 1.3em;
   margin: 0;
