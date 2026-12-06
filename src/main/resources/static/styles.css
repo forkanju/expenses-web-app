@@ -7860,6 +7860,16 @@ dialog.add-expense-dialog[open] {
     padding: 0 8px;
   }
 
+  .btn-project-create span,
+  .btn-project-manage span {
+    white-space: nowrap;
+  }
+
+  .btn-project-create svg,
+  .btn-project-manage svg {
+    flex-shrink: 0;
+  }
+
   .project-chips-bar {
     flex-wrap: nowrap;
     max-width: 100%;
