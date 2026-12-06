@@ -1631,7 +1631,7 @@ input[type="month"] {
 
 input[type="date"]::-webkit-date-and-time-value,
 input[type="month"]::-webkit-date-and-time-value {
-  text-align: left;
+  text-align: center;
   min-height: 1.3em;
   margin: 0;
   padding: 0;
@@ -1640,23 +1640,24 @@ input[type="month"]::-webkit-date-and-time-value {
 input[type="month"]::-webkit-datetime-edit {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
+  width: 100%;
   height: 100%;
   padding: 0;
-  text-align: left !important;
+  text-align: center !important;
 }
 
 input[type="month"]::-webkit-datetime-edit-fields-wrapper {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   height: 100%;
   padding: 0;
 }
 
 input[type="month"]::-webkit-datetime-edit-month-field,
 input[type="month"]::-webkit-datetime-edit-year-field {
-  text-align: left;
+  text-align: center;
 }
 
 input[type="date"]::-webkit-calendar-picker-indicator {
