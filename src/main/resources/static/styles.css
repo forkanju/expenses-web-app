@@ -7761,3 +7761,188 @@ dialog.add-expense-dialog[open] {
   margin: 8px 0 0;
   min-height: 0;
 }
+
+/* Final mobile layout overrides for the workspace shell and project views. */
+@media (max-width: 680px) {
+  .app-topbar {
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .topbar-left,
+  .topbar-right {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .topbar-right {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    justify-content: initial;
+    gap: 8px;
+  }
+
+  .topbar-right .module-switcher {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .topbar-right .module-switch-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    padding: 7px 8px;
+    white-space: nowrap;
+  }
+
+  .topbar-right .btn-ledger-trigger {
+    width: auto;
+    max-width: 100%;
+    margin: 0;
+    justify-content: center;
+  }
+
+  .profile-dropdown-wrapper,
+  .header-login-btn {
+    justify-self: end;
+    max-width: 100%;
+  }
+
+  .app-sidebar {
+    min-width: 0;
+    padding: 8px 10px;
+  }
+
+  .sidebar-nav {
+    min-width: 0;
+    gap: 4px;
+  }
+
+  .sidebar-nav-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    padding: 8px 5px;
+    font-size: 0.76rem;
+  }
+
+  .workspace-main {
+    min-width: 0;
+    padding: 16px 12px 32px;
+  }
+
+  .project-toolbar-bar {
+    align-items: stretch;
+  }
+
+  .project-filter-group,
+  .project-toolbar-select {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+  .project-toolbar-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .btn-project-create,
+  .btn-project-manage {
+    min-width: 0;
+    justify-content: center;
+    padding: 0 8px;
+  }
+
+  .project-chips-bar {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .project-chip,
+  .project-chip-add {
+    flex: 0 0 auto;
+  }
+
+  .projects-overview-header {
+    align-items: stretch;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .projects-overview-title {
+    font-size: 1.55rem;
+  }
+
+  .projects-overview-controls {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .projects-status-tabs {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .projects-status-btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 6px 8px;
+  }
+
+  .projects-cards-grid,
+  .categories-grid-list {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+
+  .project-card,
+  .category-item,
+  .panel,
+  .report-panel {
+    min-width: 0;
+  }
+
+  dialog.add-expense-dialog[open] {
+    width: calc(100% - 24px);
+    max-width: 440px;
+    max-height: calc(100dvh - 24px);
+    margin: auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .add-expense-dialog-content {
+    padding: 18px 16px 16px;
+  }
+}
+
+@media (max-width: 380px) {
+  .topbar-brand-title {
+    font-size: 1rem;
+  }
+
+  .topbar-right .module-switch-btn {
+    gap: 5px;
+    padding: 7px 5px;
+    font-size: 0.72rem;
+  }
+
+  .trigger-user-name,
+  .trigger-chevron {
+    display: none;
+  }
+
+  .pcard-body {
+    padding: 16px 14px;
+  }
+}
