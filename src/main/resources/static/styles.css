@@ -4723,6 +4723,21 @@ dialog.ledger-dialog[open] {
   overflow-y: auto;
 }
 
+#ledgerSection .ledger-dialog-content {
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+}
+
+.workspace-shell.ledger-module-active {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.workspace-shell.ledger-module-active .app-sidebar {
+  display: none;
+}
+
 .ledger-dialog-header {
   display: flex;
   align-items: flex-start;
@@ -7990,6 +8005,17 @@ dialog.add-expense-dialog[open] {
 
   .pcard-body {
     padding: 16px 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  #ledgerSection .ledger-dialog-content {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: transparent !important;
   }
 }
 

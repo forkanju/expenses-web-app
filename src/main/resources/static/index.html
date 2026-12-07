@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
           rel="stylesheet">
-    <link rel="stylesheet" href="/styles.css?v=42">
+    <link rel="stylesheet" href="/styles.css?v=43">
 </head>
 <body>
 <!-- Floating Toast Notifications Container -->
@@ -45,21 +45,20 @@
                     </svg>
                     <span>Trip Manager</span>
                 </button>
+                <button type="button" class="module-switch-btn" id="moduleSwitchLedger" role="tab"
+                        aria-selected="false" aria-controls="ledgerSection" data-module="ledger" title="Open Personal Ledger">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/>
+                        <path d="M6 6h10"/>
+                        <path d="M6 10h10"/>
+                        <path d="M6 14h6"/>
+                    </svg>
+                    <span>Ledger</span>
+                    <span class="ledger-pill-counter" id="ledgerPendingPill" style="display: none;"
+                          title="Pending transactions">0</span>
+                </button>
             </nav>
-
-            <button type="button" class="btn-ledger-trigger" id="openLedgerBtn" aria-haspopup="dialog"
-                    title="Personal Ledger: Track payables & receivables (ধার-দেনা হিসাব)">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                     stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/>
-                    <path d="M6 6h10"/>
-                    <path d="M6 10h10"/>
-                    <path d="M6 14h6"/>
-                </svg>
-                <span>Show Ledger</span>
-                <span class="ledger-pill-counter" id="ledgerPendingPill" style="display: none;"
-                      title="Pending transactions">0</span>
-            </button>
 
             <div class="today-badge">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -935,9 +934,6 @@
             </div>
         </div>
     </section>
-        </div><!-- /.workspace-main -->
-    </div><!-- /.workspace-shell -->
-</div><!-- /.app-shell -->
 
 <!-- Add Expense Popup Dialog -->
 <dialog id="addExpenseDialog" class="add-expense-dialog" aria-labelledby="addExpenseDialogTitle">
@@ -1694,8 +1690,8 @@
     </div>
 </dialog>
 
-<!-- PERSONAL LEDGER DIALOG (হিসাব খাতা / ধার-দেনা) -->
-<dialog id="ledgerDialog" class="large-dialog ledger-dialog" aria-labelledby="ledgerDialogTitle">
+<!-- PERSONAL LEDGER PAGE (হিসাব খাতা / ধার-দেনা) -->
+<section id="ledgerSection" class="view-panel" role="tabpanel" aria-labelledby="ledgerPageTitle">
     <div class="dialog-content ledger-dialog-content">
         <!-- Dialog Header -->
         <div class="ledger-dialog-header">
@@ -1710,17 +1706,10 @@
                     </svg>
                 </span>
                 <div>
-                    <h2 id="ledgerDialogTitle">Personal Ledger</h2>
+                    <h2 id="ledgerPageTitle">Personal Ledger</h2>
                     <p class="ledger-subtitle">Payables &amp; Receivables Tracking</p>
                 </div>
             </div>
-            <button type="button" class="btn-close-dialog" id="closeLedgerDialogBtn" aria-label="Close dialog">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                     stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="18" y1="6" x2="6" y2="18"/>
-                    <line x1="6" y1="6" x2="18" y2="18"/>
-                </svg>
-            </button>
         </div>
 
         <!-- Summary KPI Cards -->
@@ -1920,7 +1909,6 @@
         <!-- Dialog Footer -->
         <div class="ledger-dialog-footer">
             <span class="ledger-footer-stats" id="ledgerFooterStats">0 entries</span>
-            <button type="button" class="cancel-button" id="closeLedgerDialogBottomBtn">Close</button>
         </div>
 
         <!-- Slide-over Entry Details & Actions Drawer (Sidebar) -->
@@ -2037,7 +2025,10 @@
         </aside>
         <div class="ledger-drawer-backdrop" id="ledgerDrawerBackdrop"></div>
     </div>
-</dialog>
+</section>
+        </div><!-- /.workspace-main -->
+    </div><!-- /.workspace-shell -->
+</div><!-- /.app-shell -->
 
 <!-- LEDGER PARTIAL SETTLEMENT & HISTORY MODAL DIALOG -->
 <dialog id="ledgerPaymentDialog" class="ledger-payment-dialog" aria-labelledby="ledgerPaymentDialogTitle">
@@ -2203,8 +2194,8 @@
     </div>
 </dialog>
 
-<script src="/app.js?v=44"></script>
+<script src="/app.js?v=45"></script>
 <script src="/trip.js?v=35"></script>
-<script src="/ledger.js?v=1"></script>
+<script src="/ledger.js?v=2"></script>
 </body>
 </html>

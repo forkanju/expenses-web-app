@@ -488,3 +488,17 @@ describe('Trip Card Projects-Style Financial Summary', () => {
     );
   });
 });
+
+describe('Personal Ledger page navigation', () => {
+  test('ledger is a full-page tab alongside Expense Tracker and Trip Manager', () => {
+    const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'src/main/resources/static/index.html'), 'utf8');
+    const appJs = fs.readFileSync(path.resolve(process.cwd(), 'src/main/resources/static/app.js'), 'utf8');
+    const ledgerJs = fs.readFileSync(path.resolve(process.cwd(), 'src/main/resources/static/ledger.js'), 'utf8');
+
+    assert.ok(indexHtml.includes('id="moduleSwitchLedger"'), 'header must include a Personal Ledger tab');
+    assert.ok(indexHtml.includes('<section id="ledgerSection" class="view-panel"'), 'ledger must render as a page section');
+    assert.ok(!indexHtml.includes('<dialog id="ledgerDialog"'), 'ledger page must not be a dialog');
+    assert.ok(appJs.includes("switchModule('ledger')"), 'module switcher must navigate to the ledger');
+    assert.ok(ledgerJs.includes('window.activateLedgerView'), 'ledger data must load when its page is activated');
+  });
+});

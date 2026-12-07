@@ -2455,11 +2455,18 @@ const MODULES = {
         subtitle: 'Plan trips, track shared expenses, and settle balances together.',
         pageTitle: 'Trip Manager | Finance Hub',
         badge: 'FINANCE HUB • TRIPS'
+    },
+    ledger: {
+        title: 'Personal Ledger',
+        subtitle: 'Track payables, receivables, and settlements.',
+        pageTitle: 'Personal Ledger | Finance Hub',
+        badge: 'FINANCE HUB • LEDGER'
     }
 };
 
 const moduleSwitchExpenses = document.querySelector('#moduleSwitchExpenses');
 const moduleSwitchTrips = document.querySelector('#moduleSwitchTrips');
+const moduleSwitchLedger = document.querySelector('#moduleSwitchLedger');
 const moduleHeaderTitle = document.querySelector('#moduleHeaderTitle');
 const moduleHeaderSubtitle = document.querySelector('#moduleHeaderSubtitle');
 const moduleBrandBadgeText = document.querySelector('#moduleBrandBadgeText');
@@ -2467,17 +2474,21 @@ const expensesNavGroup = document.querySelector('#expensesNavGroup');
 const tripsNavGroup = document.querySelector('#tripsNavGroup');
 const viewTripsBtn = document.querySelector('#viewTripsBtn');
 const tripsSection = document.querySelector('#tripsSection');
+const ledgerSection = document.querySelector('#ledgerSection');
+const workspaceShell = document.querySelector('.workspace-shell');
 
 let currentActiveModule = 'expenses';
 
 function switchModule(moduleName, saveState = true) {
-    if (moduleName !== 'expenses' && moduleName !== 'trips') {
+    if (!Object.prototype.hasOwnProperty.call(MODULES, moduleName)) {
         moduleName = 'expenses';
     }
     currentActiveModule = moduleName;
+    if (workspaceShell) workspaceShell.classList.toggle('ledger-module-active', moduleName === 'ledger');
 
     // 1. Set theme data attribute on documentElement
-    document.documentElement.setAttribute('data-module', moduleName);
+    const themeModule = moduleName === 'ledger' ? 'expenses' : moduleName;
+    document.documentElement.setAttribute('data-module', themeModule);
 
     // 2. Update page title
     document.title = MODULES[moduleName].pageTitle;
@@ -2486,26 +2497,20 @@ function switchModule(moduleName, saveState = true) {
     if (moduleHeaderTitle) moduleHeaderTitle.textContent = MODULES[moduleName].title;
     if (moduleHeaderSubtitle) moduleHeaderSubtitle.textContent = MODULES[moduleName].subtitle;
     if (moduleBrandBadgeText) moduleBrandBadgeText.textContent = MODULES[moduleName].badge;
-    if (topbarBrandIcon) topbarBrandIcon.textContent = moduleName === 'trips' ? 'T' : 'E';
+    if (topbarBrandIcon) topbarBrandIcon.textContent = moduleName === 'trips' ? 'T' : (moduleName === 'ledger' ? 'L' : 'E');
 
     // 4. Update switcher tabs
     const isExp = moduleName === 'expenses';
-    if (moduleSwitchExpenses) {
-        moduleSwitchExpenses.classList.toggle('active', isExp);
-        moduleSwitchExpenses.setAttribute('aria-selected', isExp ? 'true' : 'false');
-    }
-    if (moduleSwitchTrips) {
-        moduleSwitchTrips.classList.toggle('active', !isExp);
-        moduleSwitchTrips.setAttribute('aria-selected', !isExp ? 'true' : 'false');
-    }
+    [moduleSwitchExpenses, moduleSwitchTrips, moduleSwitchLedger].forEach((btn, index) => {
+        if (!btn) return;
+        const isActive = ['expenses', 'trips', 'ledger'][index] === moduleName;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    });
 
     // 5. Update Navigation Groups
-    if (expensesNavGroup) {
-        expensesNavGroup.style.display = isExp ? 'flex' : 'none';
-    }
-    if (tripsNavGroup) {
-        tripsNavGroup.style.display = !isExp ? 'flex' : 'none';
-    }
+    if (expensesNavGroup) expensesNavGroup.style.display = isExp ? 'flex' : 'none';
+    if (tripsNavGroup) tripsNavGroup.style.display = moduleName === 'trips' ? 'flex' : 'none';
 
     // 6. Update View Sections
     if (isExp) {
@@ -2519,14 +2524,16 @@ function switchModule(moduleName, saveState = true) {
         if (expensesSection) expensesSection.classList.toggle('active', isExpensesView);
         if (categoriesSection) categoriesSection.classList.toggle('active', isCategoriesView);
         if (tripsSection) tripsSection.classList.remove('active');
+        if (ledgerSection) ledgerSection.classList.remove('active');
         if (projectToolbarBar) projectToolbarBar.style.display = showProjectToolbar ? 'flex' : 'none';
         if (projectQuickChipsBar) projectQuickChipsBar.style.display = showProjectToolbar ? 'flex' : 'none';
-    } else {
+    } else if (moduleName === 'trips') {
         if (projectsSection) projectsSection.classList.remove('active');
         if (dashboardSection) dashboardSection.classList.remove('active');
         if (expensesSection) expensesSection.classList.remove('active');
         if (categoriesSection) categoriesSection.classList.remove('active');
         if (tripsSection) tripsSection.classList.add('active');
+        if (ledgerSection) ledgerSection.classList.remove('active');
         if (projectToolbarBar) projectToolbarBar.style.display = 'none';
         if (projectQuickChipsBar) projectQuickChipsBar.style.display = 'none';
 
@@ -2534,6 +2541,16 @@ function switchModule(moduleName, saveState = true) {
         if (window.tripManager && typeof window.tripManager.onViewActivated === 'function') {
             window.tripManager.onViewActivated();
         }
+    } else {
+        if (projectsSection) projectsSection.classList.remove('active');
+        if (dashboardSection) dashboardSection.classList.remove('active');
+        if (expensesSection) expensesSection.classList.remove('active');
+        if (categoriesSection) categoriesSection.classList.remove('active');
+        if (tripsSection) tripsSection.classList.remove('active');
+        if (ledgerSection) ledgerSection.classList.add('active');
+        if (projectToolbarBar) projectToolbarBar.style.display = 'none';
+        if (projectQuickChipsBar) projectQuickChipsBar.style.display = 'none';
+        if (typeof window.activateLedgerView === 'function') window.activateLedgerView();
     }
 
     // 7. Persist in localStorage (keep default on expenses so initial load never auto-switches to trips)
@@ -2550,8 +2567,8 @@ function switchModule(moduleName, saveState = true) {
 }
 
 function switchMainTab(target) {
-    if (target === 'trips') {
-        switchModule('trips');
+    if (target === 'trips' || target === 'ledger') {
+        switchModule(target);
         return;
     }
 
@@ -2589,23 +2606,20 @@ if (moduleSwitchExpenses) {
 if (moduleSwitchTrips) {
     moduleSwitchTrips.addEventListener('click', () => switchModule('trips'));
 }
+if (moduleSwitchLedger) {
+    moduleSwitchLedger.addEventListener('click', () => switchModule('ledger'));
+}
 
 // Keyboard navigation for Module Switcher
-[moduleSwitchExpenses, moduleSwitchTrips].forEach(btn => {
+[moduleSwitchExpenses, moduleSwitchTrips, moduleSwitchLedger].forEach((btn, index, buttons) => {
     if (!btn) return;
     btn.addEventListener('keydown', e => {
-        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
             e.preventDefault();
-            if (moduleSwitchTrips) {
-                moduleSwitchTrips.focus();
-                switchModule('trips');
-            }
-        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-            e.preventDefault();
-            if (moduleSwitchExpenses) {
-                moduleSwitchExpenses.focus();
-                switchModule('expenses');
-            }
+            const direction = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
+            const nextIndex = (index + direction + buttons.length) % buttons.length;
+            buttons[nextIndex].focus();
+            switchModule(['expenses', 'trips', 'ledger'][nextIndex]);
         }
     });
 });

@@ -19,12 +19,9 @@
   let editingEntryId = null;
   let currentPaymentEntry = null;
 
-  // DOM Elements - Main Ledger Dialog
-  const openLedgerBtn = document.querySelector('#openLedgerBtn');
+  // DOM Elements - Ledger Page
   const ledgerPendingPill = document.querySelector('#ledgerPendingPill');
-  const ledgerDialog = document.querySelector('#ledgerDialog');
-  const closeLedgerDialogBtn = document.querySelector('#closeLedgerDialogBtn');
-  const closeLedgerDialogBottomBtn = document.querySelector('#closeLedgerDialogBottomBtn');
+  const ledgerSection = document.querySelector('#ledgerSection');
 
   // KPI elements
   const ledgerTotalReceivable = document.querySelector('#ledgerTotalReceivable');
@@ -1176,59 +1173,8 @@
     paymentFormMessage.className = isError ? 'message error' : 'message success';
   }
 
-  // Open & Close Dialog Modal
-  function openLedgerDialog() {
-    if (!ledgerDialog) return;
-    if (typeof ledgerDialog.showModal === 'function') {
-      ledgerDialog.showModal();
-    } else {
-      ledgerDialog.classList.add('dialog-fallback-open');
-      ledgerDialog.setAttribute('open', '');
-    }
-    loadLedgerData();
-  }
-
-  function closeLedgerDialog() {
-    if (!ledgerDialog) return;
-    closeDrawer();
-    closeForm();
-    if (typeof ledgerDialog.close === 'function') {
-      ledgerDialog.close();
-    } else {
-      ledgerDialog.classList.remove('dialog-fallback-open');
-      ledgerDialog.removeAttribute('open');
-    }
-  }
-
   // Setup Event Listeners
   function initEvents() {
-    // Open Main Dialog
-    if (openLedgerBtn) {
-      openLedgerBtn.addEventListener('click', openLedgerDialog);
-    }
-
-    // Close Main Dialog
-    if (closeLedgerDialogBtn) {
-      closeLedgerDialogBtn.addEventListener('click', closeLedgerDialog);
-    }
-    if (closeLedgerDialogBottomBtn) {
-      closeLedgerDialogBottomBtn.addEventListener('click', closeLedgerDialog);
-    }
-
-    // Close on backdrop click (Main Dialog)
-    if (ledgerDialog) {
-      ledgerDialog.addEventListener('click', (e) => {
-        const rect = ledgerDialog.getBoundingClientRect();
-        const isInDialog = (
-          rect.top <= e.clientY && e.clientY <= rect.top + rect.height &&
-          rect.left <= e.clientX && e.clientX <= rect.left + rect.width
-        );
-        if (!isInDialog) {
-          closeLedgerDialog();
-        }
-      });
-    }
-
     // Drawer Close Buttons
     if (closeLedgerDrawerBtn) {
       closeLedgerDrawerBtn.addEventListener('click', closeDrawer);
@@ -1456,6 +1402,10 @@
     initEvents();
     initStartupBadge();
   }
+
+  window.activateLedgerView = () => {
+    if (ledgerSection && ledgerSection.classList.contains('active')) loadLedgerData();
+  };
 
   // Expose for debugging if needed
   window.refreshPersonalLedger = loadLedgerData;
