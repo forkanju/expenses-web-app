@@ -494,6 +494,7 @@ describe('Personal Ledger page navigation', () => {
     const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'src/main/resources/static/index.html'), 'utf8');
     const appJs = fs.readFileSync(path.resolve(process.cwd(), 'src/main/resources/static/app.js'), 'utf8');
     const ledgerJs = fs.readFileSync(path.resolve(process.cwd(), 'src/main/resources/static/ledger.js'), 'utf8');
+    const stylesCss = fs.readFileSync(path.resolve(process.cwd(), 'src/main/resources/static/styles.css'), 'utf8');
 
     assert.ok(indexHtml.includes('id="moduleSwitchLedger"'), 'header must include a Personal Ledger tab');
     assert.ok(indexHtml.includes('<section id="ledgerSection" class="view-panel"'), 'ledger must render as a page section');
@@ -502,6 +503,9 @@ describe('Personal Ledger page navigation', () => {
     assert.ok(appJs.includes("ledgerNavGroup.style.display = moduleName === 'ledger' ? 'flex' : 'none'"),
       'Workspace sidebar must remain available when the ledger module is active');
     assert.ok(appJs.includes("switchModule('ledger')"), 'module switcher must navigate to the ledger');
+    assert.ok(appJs.includes("setAttribute('data-module', moduleName)"), 'ledger must activate its own theme');
+    assert.ok(stylesCss.includes('[data-module="ledger"]') && stylesCss.includes('--module-primary: #C2185B;'),
+      'ledger must use the radish pink color theme');
     assert.ok(ledgerJs.includes('window.activateLedgerView'), 'ledger data must load when its page is activated');
     assert.ok(
       indexHtml.includes('<dialog class="ledger-entry-dialog" id="ledgerEntryDetailsDialog"') &&

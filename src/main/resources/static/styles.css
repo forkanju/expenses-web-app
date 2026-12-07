@@ -102,6 +102,19 @@
   --bg: #F6F7FF;
 }
 
+[data-module="ledger"], html[data-module="ledger"], body[data-module="ledger"] {
+  --module-primary: #C2185B;
+  --module-primary-hover: #9D174D;
+  --module-secondary: #E11D74;
+  --module-accent: #FCE7F3;
+  --module-accent-border: #F9A8D4;
+  --module-background: #FFF7FA;
+  --module-focus-ring: rgba(194, 24, 91, 0.22);
+  --module-gradient: linear-gradient(135deg, #C2185B 0%, #E11D74 100%);
+  --module-gradient-hover: linear-gradient(135deg, #9D174D 0%, #C2185B 100%);
+  --bg: #FFF7FA;
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
 }

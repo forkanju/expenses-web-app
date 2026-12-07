@@ -2486,8 +2486,7 @@ function switchModule(moduleName, saveState = true) {
     currentActiveModule = moduleName;
 
     // 1. Set theme data attribute on documentElement
-    const themeModule = moduleName === 'ledger' ? 'expenses' : moduleName;
-    document.documentElement.setAttribute('data-module', themeModule);
+    document.documentElement.setAttribute('data-module', moduleName);
 
     // 2. Update page title
     document.title = MODULES[moduleName].pageTitle;
