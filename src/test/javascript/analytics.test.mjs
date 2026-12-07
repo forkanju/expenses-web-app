@@ -453,6 +453,7 @@ describe('Trip Card Projects-Style Financial Summary', () => {
   test('trip.js keeps trip financial values in the new card layout', () => {
     const tripJsPath = path.resolve(process.cwd(), 'src/main/resources/static/trip.js');
     const tripJs = fs.readFileSync(tripJsPath, 'utf8');
+    const stylesCss = fs.readFileSync(path.resolve(process.cwd(), 'src/main/resources/static/styles.css'), 'utf8');
 
     assert.ok(
       tripJs.includes('trip-card-box trip-card-spent-box'),
@@ -473,6 +474,11 @@ describe('Trip Card Projects-Style Financial Summary', () => {
     assert.ok(
       tripJs.includes('trip.totalCost') || tripJs.includes('totalCostNum'),
       'trip.js must use trip.totalCost'
+    );
+    assert.ok(
+      stylesCss.includes('.trips-overview-controls {\n    width: 100%;\n    min-width: 0;\n    flex-wrap: nowrap;') &&
+        stylesCss.includes('.trips-filter-tabs {\n    flex: 1 1 0;\n    min-width: 0;\n    width: auto;'),
+      'mobile trip filters and the New Trip button must stay on the same row'
     );
     assert.ok(
       tripJs.includes('trip.paidUpfront') || tripJs.includes('trip.totalPaid'),
@@ -526,6 +532,13 @@ describe('Personal Ledger page navigation', () => {
     assert.ok(
       !indexHtml.includes('id="drawerActivityTimeline"'),
       'entry details popup must not show the removed Activity Timeline panel'
+    );
+    assert.ok(
+      indexHtml.includes('<line x1="12" y1="5" x2="12" y2="19"/>') &&
+        indexHtml.includes('<polyline points="7 13 12 18 17 13"/>') &&
+        indexHtml.includes('<line x1="12" y1="19" x2="12" y2="5"/>') &&
+        indexHtml.includes('<polyline points="7 11 12 6 17 11"/>'),
+      'receivable and payable KPI arrows must point down and up respectively'
     );
     assert.ok(
       ledgerJs.includes('collapse.style.display = isExpanded || isDesktop ? \'none\' : \'block\'') &&

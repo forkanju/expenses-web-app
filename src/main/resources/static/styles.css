@@ -8386,11 +8386,13 @@ dialog.add-expense-dialog[open] {
   .trips-overview-controls {
     width: 100%;
     min-width: 0;
+    flex-wrap: nowrap;
   }
 
   .trips-filter-tabs {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-width: 0;
+    width: auto;
   }
 
   .trips-filter-btn {
