@@ -523,6 +523,11 @@ describe('Personal Ledger page navigation', () => {
         stylesCss.includes('background: var(--module-accent);'),
       'brand icon and selected Workspace item must use the active module theme'
     );
+    assert.ok(
+      stylesCss.includes('.topbar-right {\n    display: contents;') &&
+        stylesCss.includes('.topbar-right .profile-dropdown-wrapper,\n  .topbar-right .header-login-btn {\n    grid-column: 2;\n    grid-row: 1;'),
+      'mobile profile control must sit beside the module title'
+    );
     assert.ok(ledgerJs.includes('window.activateLedgerView'), 'ledger data must load when its page is activated');
     assert.ok(
       indexHtml.includes('<dialog class="ledger-entry-dialog" id="ledgerEntryDetailsDialog"') &&
@@ -534,11 +539,11 @@ describe('Personal Ledger page navigation', () => {
       'entry details popup must not show the removed Activity Timeline panel'
     );
     assert.ok(
-      indexHtml.includes('<line x1="12" y1="5" x2="12" y2="19"/>') &&
-        indexHtml.includes('<polyline points="7 13 12 18 17 13"/>') &&
-        indexHtml.includes('<line x1="12" y1="19" x2="12" y2="5"/>') &&
-        indexHtml.includes('<polyline points="7 11 12 6 17 11"/>'),
-      'receivable and payable KPI arrows must point down and up respectively'
+      indexHtml.includes('<line x1="17" y1="7" x2="7" y2="17"/>') &&
+        indexHtml.includes('<polyline points="13 17 7 17 7 11"/>') &&
+        indexHtml.includes('<line x1="7" y1="17" x2="17" y2="7"/>') &&
+        indexHtml.includes('<polyline points="11 7 17 7 17 13"/>'),
+      'receivable and payable KPI arrows must point bottom-left and top-right respectively'
     );
     assert.ok(
       ledgerJs.includes('collapse.style.display = isExpanded || isDesktop ? \'none\' : \'block\'') &&

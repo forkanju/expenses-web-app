@@ -7796,30 +7796,38 @@ dialog.add-expense-dialog[open] {
 /* Final mobile layout overrides for the workspace shell and project views. */
 @media (max-width: 680px) {
   .app-topbar {
-    align-items: flex-start;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
     padding: 12px;
   }
 
-  .topbar-left,
-  .topbar-right {
-    width: 100%;
+  .topbar-left {
+    grid-column: 1;
+    grid-row: 1;
     min-width: 0;
-    box-sizing: border-box;
+    width: auto;
   }
 
   .topbar-right {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    justify-content: initial;
-    gap: 8px;
+    display: contents;
   }
 
   .topbar-right .module-switcher {
     grid-column: 1 / -1;
+    grid-row: 2;
     width: 100%;
     min-width: 0;
     box-sizing: border-box;
+  }
+
+  .topbar-right .profile-dropdown-wrapper,
+  .topbar-right .header-login-btn {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    max-width: 100%;
   }
 
   .topbar-right .module-switch-btn {
@@ -7837,10 +7845,15 @@ dialog.add-expense-dialog[open] {
     justify-content: center;
   }
 
-  .profile-dropdown-wrapper,
-  .header-login-btn {
-    justify-self: end;
-    max-width: 100%;
+  .topbar-brand {
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .topbar-brand-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 1rem;
   }
 
   .app-sidebar {
