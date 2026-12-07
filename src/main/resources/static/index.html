@@ -524,34 +524,26 @@
     <section id="tripsSection" class="view-panel" role="tabpanel" aria-labelledby="viewTripsBtn">
         <!-- Sub-view 1: Trips List View -->
         <div id="tripsListView">
-            <div class="trips-header-row">
+            <div class="trips-overview-header">
                 <div>
-                    <div class="brand-badge trip-badge">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                             stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="10"/>
-                            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
-                        </svg>
-                        <span>COLLABORATIVE TRAVEL</span>
-                    </div>
-                    <h2>My Group Trips</h2>
-                    <p class="subtitle">Trips you have created or joined as an active participant.</p>
+                    <h2 class="trips-overview-title">My Trips</h2>
+                    <p class="trips-overview-subtitle">Plan trips, track shared expenses, and settle balances together.</p>
                 </div>
-                <button type="button" class="submit-button create-trip-btn" id="openCreateTripDialogBtn">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                         stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="12" y1="5" x2="12" y2="19"/>
-                        <line x1="5" y1="12" x2="19" y2="12"/>
-                    </svg>
-                    <span>Create New Trip</span>
-                </button>
-            </div>
-
-            <!-- Trips Filter Tabs -->
-            <div class="trips-filter-tabs">
-                <button type="button" class="trips-filter-btn active" data-filter="all">All Trips</button>
-                <button type="button" class="trips-filter-btn" data-filter="active">Active</button>
-                <button type="button" class="trips-filter-btn" data-filter="completed">Completed</button>
+                <div class="trips-overview-controls">
+                    <div class="trips-filter-tabs" role="tablist" aria-label="Filter trips by status">
+                        <button type="button" class="trips-filter-btn active" data-filter="all">All</button>
+                        <button type="button" class="trips-filter-btn" data-filter="active">Active</button>
+                        <button type="button" class="trips-filter-btn" data-filter="completed">Completed</button>
+                    </div>
+                    <button type="button" class="submit-button create-trip-btn" id="openCreateTripDialogBtn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                             stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19"/>
+                            <line x1="5" y1="12" x2="19" y2="12"/>
+                        </svg>
+                        <span>New Trip</span>
+                    </button>
+                </div>
             </div>
 
             <!-- Trips Cards Grid -->

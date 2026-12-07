@@ -122,75 +122,81 @@
 
     if (emptyState) emptyState.style.display = 'none';
 
+    const currentUserName = document.querySelector('#userName')?.textContent || 'You';
+    const currentUserAvatar = document.querySelector('#userAvatar')?.src || '';
     grid.innerHTML = filtered.map(trip => {
       const isOwner = trip.isOwner;
       const isCompleted = trip.status === 'COMPLETED';
-      const statusClass = trip.status === 'ACTIVE' ? 'status-active' : (isCompleted ? 'status-completed' : 'status-cancelled');
+      const isActive = trip.status === 'ACTIVE';
+      const statusClass = isActive ? 'status-active' : (isCompleted ? 'status-completed' : 'status-cancelled');
       const datesText = (trip.startDate || trip.endDate)
         ? `${trip.startDate ? window.formatDate(trip.startDate) : ''} ${trip.endDate ? `– ${window.formatDate(trip.endDate)}` : ''}`
         : 'Dates not set';
       const paidNum = Number(trip.paidUpfront != null ? trip.paidUpfront : trip.totalPaid) || 0;
       const shareNum = Number(trip.shareCost != null ? trip.shareCost : trip.totalShare) || 0;
       const totalCostNum = Number(trip.totalCost != null ? trip.totalCost : trip.totalExpenseAmount) || 0;
+      const memberCount = Number(trip.memberCount) || 0;
 
       return `
         <article class="trip-card ${isCompleted ? 'trip-settled' : ''}" data-trip-id="${trip.id}">
-          <div class="trip-card-header">
-            <div class="trip-card-top-bar">
-              <div class="trip-card-status-group">
-                ${isCompleted
-                  ? '<span class="status-pill status-completed"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> COMPLETED</span><span class="status-pill status-settled"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> ALL SETTLED</span>'
-                  : `<span class="status-pill ${statusClass}">${trip.status}</span>`
-                }
+          <div class="trip-card-body">
+            <div class="trip-card-heading">
+              <div class="trip-card-identity">
+                <span class="trip-card-avatar" aria-hidden="true">${window.escapeHtml(getInitials(trip.name))}</span>
+                <div class="trip-card-title-wrap">
+                  <h3 class="trip-card-title" title="${window.escapeHtml(trip.name)}">${window.escapeHtml(trip.name)}</h3>
+                  <p class="trip-card-subtitle">${window.escapeHtml(trip.userRole || (isOwner ? 'OWNER' : 'MEMBER'))}</p>
+                </div>
               </div>
-              <span class="status-pill role-pill">${isOwner ? 'OWNER' : 'MEMBER'}</span>
+              ${!isActive ? `<span class="trip-card-status ${statusClass}">${window.escapeHtml(trip.status)}</span>` : ''}
             </div>
-            <h3 class="trip-card-title" title="${window.escapeHtml(trip.name)}">${window.escapeHtml(trip.name)}</h3>
-            ${trip.destination ? `
-              <div class="trip-card-dest-row">
-                <span class="destination-pill" title="${window.escapeHtml(trip.destination)}">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                  <span class="destination-pill-text">${window.escapeHtml(trip.destination)}</span>
-                </span>
-              </div>` : ''}
-          </div>
-          <p class="trip-card-desc">${window.escapeHtml(trip.description || 'No description provided.')}</p>
-          <div class="trip-card-meta">
-            <div class="trip-card-meta-row">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-              <span>${window.escapeHtml(datesText)}</span>
+            <div class="trip-card-box trip-card-spent-box">
+              <span class="trip-card-box-label">TOTAL SPENT</span>
+              <div class="trip-card-spent-row">
+                <strong class="trip-card-spent-amount">${window.money.format(totalCostNum)}</strong>
+                <span class="trip-card-count-pill">${memberCount} ${memberCount === 1 ? 'member' : 'members'}</span>
+              </div>
             </div>
-            <div class="trip-card-meta-row">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-              <span>${trip.memberCount} active member${trip.memberCount === 1 ? '' : 's'}</span>
+            <div class="trip-card-box trip-card-details-box">
+              <div class="trip-card-box-top">
+                <span class="trip-card-box-label">TRIP DETAILS</span>
+                <span class="trip-card-currency">${window.escapeHtml(trip.currencyCode || 'BDT')}</span>
+              </div>
+              <div class="trip-card-detail-row">
+                <span>Destination</span>
+                <strong title="${window.escapeHtml(trip.destination || 'Not set')}">${window.escapeHtml(trip.destination || 'Not set')}</strong>
+              </div>
+              <div class="trip-card-detail-row">
+                <span>Travel dates</span>
+                <strong>${window.escapeHtml(datesText)}</strong>
+              </div>
+              ${trip.description ? `<p class="trip-card-description">${window.escapeHtml(trip.description)}</p>` : ''}
+              <div class="trip-card-divider"></div>
+              <div class="trip-card-detail-row">
+                <span>You paid</span>
+                <strong>${window.money.format(paidNum)}</strong>
+              </div>
+              <div class="trip-card-detail-row">
+                <span>Your share</span>
+                <strong>${window.money.format(shareNum)}</strong>
+              </div>
             </div>
-          </div>
-          <div class="trip-card-balances">
-            <div class="balance-item-col">
-              <span class="balance-item-label">Total Cost</span>
-              <strong class="balance-item-val" title="${window.money.format(totalCostNum)}">${window.money.format(totalCostNum)}</strong>
+            <div class="trip-card-participants">
+              <span class="trip-card-participants-label">Participants</span>
+              <div class="trip-card-participants-info">
+                <img class="trip-card-participant-avatar" src="${window.escapeHtml(currentUserAvatar)}" alt="${window.escapeHtml(currentUserName)}">
+                <span>${memberCount} active ${memberCount === 1 ? 'member' : 'members'}</span>
+              </div>
             </div>
-            <div class="balance-item-col">
-              <span class="balance-item-label">Paid Upfront</span>
-              <strong class="balance-item-val" style="color:var(--primary);" title="${window.money.format(paidNum)}">${window.money.format(paidNum)}</strong>
-            </div>
-            <div class="balance-item-col">
-              <span class="balance-item-label">Share Cost</span>
-              <strong class="balance-item-val" title="${window.money.format(shareNum)}">${window.money.format(shareNum)}</strong>
-            </div>
-          </div>
-          <div class="trip-card-footer">
-            <span class="currency-tag">${window.escapeHtml(trip.currencyCode || 'BDT')}</span>
-            <div class="trip-card-footer-actions">
+            <div class="trip-card-footer">
+                <button type="button" class="trip-card-btn trip-card-btn-primary" data-action="add-trip-expense" data-trip-id="${trip.id}" ${isCompleted ? 'title="Reopen this trip to add expenses"' : ''}>
+                  + Add Expense
+              </button>
               ${isOwner ? `
-                <button type="button" class="trip-card-action-btn delete-trip-btn" data-action="delete-trip" data-trip-id="${trip.id}" data-trip-name="${window.escapeHtml(trip.name)}" title="Delete Trip">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-                  <span>Delete</span>
+                <button type="button" class="trip-card-btn trip-card-btn-outline delete-trip-btn" data-action="delete-trip" data-trip-id="${trip.id}" data-trip-name="${window.escapeHtml(trip.name)}" title="Delete Trip">
+                  Delete
                 </button>
               ` : ''}
-              <button type="button" class="trip-open-btn" data-action="open-trip" data-trip-id="${trip.id}">
-                Open Workspace &rarr;
-              </button>
             </div>
           </div>
         </article>
@@ -203,6 +209,7 @@
   /* ---------------------------------------------------- */
 
   let activeTripLoadSequence = 0;
+  let expenseContextLoadSequence = 0;
 
   function showTripDetailLoadingState() {
     const titleEl = document.querySelector('#tripDetailTitle');
@@ -294,6 +301,45 @@
     switchTripTab('summary');
 
     await refreshActiveTrip(targetTripId, currentLoadId);
+  }
+
+  async function openTripExpenseFromCard(tripId) {
+    const targetTripId = Number(tripId);
+    if (!targetTripId || Number.isNaN(targetTripId)) return;
+    const loadId = ++expenseContextLoadSequence;
+
+    try {
+      const [tripRes, membersRes, categoriesRes] = await Promise.all([
+        window.apiFetch(`/api/trips/${targetTripId}`),
+        window.apiFetch(`/api/trips/${targetTripId}/members`),
+        window.apiFetch(`/api/trips/${targetTripId}/categories`)
+      ]);
+
+      if (!tripRes.ok) throw new Error(await window.errorMessage(tripRes, 'Could not load trip details.'));
+      if (!membersRes.ok) throw new Error(await window.errorMessage(membersRes, 'Could not load trip members.'));
+      if (!categoriesRes.ok) throw new Error(await window.errorMessage(categoriesRes, 'Could not load trip categories.'));
+
+      const [trip, members, categories] = await Promise.all([
+        tripRes.json(),
+        membersRes.json(),
+        categoriesRes.json()
+      ]);
+      if (loadId !== expenseContextLoadSequence) return;
+      if (trip.status === 'COMPLETED') {
+        throw new Error('This trip is completed. Reopen it before adding expenses.');
+      }
+
+      state.activeTripId = targetTripId;
+      state.activeTrip = trip;
+      state.activeMembers = members.filter(member => !member.status || member.status === 'ACTIVE');
+      state.activeCategories = categories;
+      state.activeExpenses = [];
+      openTripExpenseModal('create');
+    } catch (err) {
+      if (loadId !== expenseContextLoadSequence) return;
+      console.error('Failed to prepare trip expense:', err);
+      window.showToast('Error', err.message, 'error');
+    }
   }
 
   function backToTripsList() {
@@ -1254,7 +1300,15 @@
     const tripsGrid = document.querySelector('#tripsGrid');
     if (tripsGrid) {
       tripsGrid.addEventListener('click', event => {
-        const deleteBtn = event.target.closest('[data-action="delete-trip"]');
+        const addExpenseBtn = event.target.closest('[data-action="add-trip-expense"]');
+        if (addExpenseBtn) {
+          event.preventDefault();
+          event.stopPropagation();
+          openTripExpenseFromCard(addExpenseBtn.dataset.tripId);
+          return;
+        }
+
+      const deleteBtn = event.target.closest('[data-action="delete-trip"]');
         if (deleteBtn) {
           event.stopPropagation();
           const tripId = Number(deleteBtn.dataset.tripId);
@@ -1473,6 +1527,7 @@
           closeModalSafe(dialog);
           window.showToast(isEdit ? 'Expense Updated' : 'Expense Saved', 'Transaction and split allocations recorded.', 'success');
           await refreshActiveTrip();
+          await loadTrips();
         } catch (err) {
           console.error('Failed to save trip expense:', err);
           if (msg) msg.textContent = err.message;

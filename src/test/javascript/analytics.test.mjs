@@ -449,26 +449,26 @@ describe('Project-Wise Expense Manager Configuration & DOM Structure', () => {
   });
 });
 
-describe('Trip Card Financial Summary Display (Total Cost, Paid Upfront and Share Cost)', () => {
-  test('trip.js renders Total Cost, Paid Upfront and Share Cost in renderTripsGrid', () => {
+describe('Trip Card Projects-Style Financial Summary', () => {
+  test('trip.js keeps trip financial values in the new card layout', () => {
     const tripJsPath = path.resolve(process.cwd(), 'src/main/resources/static/trip.js');
     const tripJs = fs.readFileSync(tripJsPath, 'utf8');
 
     assert.ok(
-      tripJs.includes('trip-card-balances'),
-      'trip.js must render .trip-card-balances container in trip cards'
+      tripJs.includes('trip-card-box trip-card-spent-box'),
+      'trip.js must render a total spent box in trip cards'
     );
     assert.ok(
-      tripJs.includes('Total Cost'),
-      'trip.js must render "Total Cost" label'
+      tripJs.includes('TOTAL SPENT'),
+      'trip.js must render the total spent label'
     );
     assert.ok(
-      tripJs.includes('Paid Upfront'),
-      'trip.js must render "Paid Upfront" label'
+      tripJs.includes('You paid'),
+      'trip.js must render the current user paid amount'
     );
     assert.ok(
-      tripJs.includes('Share Cost'),
-      'trip.js must render "Share Cost" label'
+      tripJs.includes('Your share'),
+      'trip.js must render the current user share amount'
     );
     assert.ok(
       tripJs.includes('trip.totalCost') || tripJs.includes('totalCostNum'),
@@ -481,6 +481,10 @@ describe('Trip Card Financial Summary Display (Total Cost, Paid Upfront and Shar
     assert.ok(
       tripJs.includes('trip.shareCost') || tripJs.includes('trip.totalShare'),
       'trip.js must use trip.shareCost or trip.totalShare'
+    );
+    assert.ok(
+      tripJs.includes('data-action="add-trip-expense"') && tripJs.includes('openTripExpenseFromCard'),
+      'trip cards must open the trip expense dialog without navigating to the workspace'
     );
   });
 });
