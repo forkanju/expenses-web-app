@@ -314,6 +314,19 @@ describe('FinanceAnalytics Daily & Monthly Sequences & Transaction Counts', () =
   });
 });
 
+describe('Spending Timeline Granularity', () => {
+  test('timeline uses daily sequences for every date range', () => {
+    const appJs = fs.readFileSync(path.resolve(process.cwd(), 'src/main/resources/static/app.js'), 'utf8');
+    const start = appJs.indexOf('function renderTimelineChart(');
+    const end = appJs.indexOf('\nfunction renderExpenses(', start);
+    const timelineRenderer = appJs.slice(start, end);
+
+    assert.ok(timelineRenderer.includes('FinanceAnalytics.generateDailySequence'));
+    assert.ok(!timelineRenderer.includes('FinanceAnalytics.generateMonthlySequence'));
+    assert.ok(timelineRenderer.includes('Spending Trajectory (Daily Trend)'));
+  });
+});
+
 describe('Teal Shade Color Assignment & Thresholds', () => {
   function getBarClass(val) {
     if (val === 0) return 'bar-zero';

@@ -1089,25 +1089,21 @@ function renderTimelineChart(expenses) {
     rangeStartStr = rangeEndStr;
   }
 
-  const mode = FinanceAnalytics.determineMode('all', rangeStartStr, rangeEndStr);
   const dateMap = FinanceAnalytics.aggregateByDate(historicalExpenses, todayStr);
-
-  let sequence = [];
-  if (mode === 'daily') {
-    const daysDiff = DateRangeUtils.getDaysInclusive(rangeStartStr, rangeEndStr);
-    if (daysDiff >= 1 && daysDiff <= 31) {
-      sequence = FinanceAnalytics.generateDailySequence(rangeStartStr, rangeEndStr, dateMap);
-    } else {
-      const allDates = Array.from(dateMap.keys()).sort();
-      if (allDates.length > 31) {
-        const sliced = allDates.slice(-31);
-        sequence = FinanceAnalytics.generateDailySequence(sliced[0], sliced[sliced.length - 1], dateMap);
-      } else if (allDates.length > 0) {
-        sequence = FinanceAnalytics.generateDailySequence(allDates[0], allDates[allDates.length - 1], dateMap);
-      }
-    }
+  const daysDiff = DateRangeUtils.getDaysInclusive(rangeStartStr, rangeEndStr);
+  let sequence;
+  if (daysDiff >= 1 && daysDiff <= 31) {
+    sequence = FinanceAnalytics.generateDailySequence(rangeStartStr, rangeEndStr, dateMap);
   } else {
-    sequence = FinanceAnalytics.generateMonthlySequence(rangeStartStr, rangeEndStr, historicalExpenses, todayStr);
+    const allDates = Array.from(dateMap.keys()).sort();
+    if (allDates.length > 31) {
+      const recentDates = allDates.slice(-31);
+      sequence = FinanceAnalytics.generateDailySequence(recentDates[0], recentDates[recentDates.length - 1], dateMap);
+    } else if (allDates.length > 0) {
+      sequence = FinanceAnalytics.generateDailySequence(allDates[0], allDates[allDates.length - 1], dateMap);
+    } else {
+      sequence = [];
+    }
   }
 
   if (!sequence.length) {
@@ -1207,9 +1203,9 @@ function renderTimelineChart(expenses) {
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
           </svg>
-          <span>Spending Trajectory (${mode === 'monthly' ? 'Monthly Trend' : 'Daily Trend'})</span>
+          <span>Spending Trajectory (Daily Trend)</span>
         </div>
-        <span class="line-trend-meta">${mode === 'monthly' ? 'Monthly spending pattern' : 'Daily spending pattern'}</span>
+        <span class="line-trend-meta">Daily spending pattern</span>
       </div>
       <div class="line-graph-svg-wrap">
         <svg class="line-graph-svg" viewBox="0 0 ${svgW} ${svgH}" preserveAspectRatio="none">
