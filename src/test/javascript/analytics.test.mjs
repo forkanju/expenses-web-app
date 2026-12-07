@@ -141,7 +141,7 @@ const FinanceAnalytics = {
       sequence.push({
         key,
         date: key,
-        label: DateRangeUtils.formatShortDayMonth(curr),
+        label: String(curr.getDate()),
         fullLabel: DateRangeUtils.formatFullDate(curr),
         amount,
         count
@@ -275,6 +275,7 @@ describe('FinanceAnalytics Daily & Monthly Sequences & Transaction Counts', () =
 
     // 2026-11-01
     assert.equal(seq[0].date, '2026-11-01');
+    assert.equal(seq[0].label, '1');
     assert.equal(seq[0].amount, 2000);
     assert.equal(seq[0].count, 2);
 

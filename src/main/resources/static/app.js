@@ -299,7 +299,7 @@ const FinanceAnalytics = {
       sequence.push({
         key,
         date: key,
-        label: DateRangeUtils.formatShortDayMonth(curr),
+        label: String(curr.getDate()),
         fullLabel: DateRangeUtils.formatFullDate(curr),
         amount,
         count
