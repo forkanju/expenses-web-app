@@ -6972,20 +6972,25 @@ dialog.ledger-payment-dialog[open] {
   width: 34px;
   height: 34px;
   border-radius: 9px;
-  background: #059669;
+  background: var(--module-primary);
   color: #ffffff;
-  font-size: 1.05rem;
-  font-weight: 800;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  letter-spacing: -0.02em;
   transition: background 0.2s ease;
 }
 
-[data-module="trips"] .topbar-brand-icon {
-  background: #4F46E5;
+.module-logo {
+  display: none;
+  width: 19px;
+  height: 19px;
+}
+
+[data-module="expenses"] .module-logo-expenses,
+[data-module="trips"] .module-logo-trips,
+[data-module="ledger"] .module-logo-ledger {
+  display: block;
 }
 
 .topbar-brand-title {
@@ -7083,8 +7088,8 @@ dialog.ledger-payment-dialog[open] {
 }
 
 .sidebar-nav-btn.active {
-  background: #e6f4ec;
-  color: #047857;
+  background: var(--module-accent);
+  color: var(--module-primary);
   font-weight: 700;
 }
 

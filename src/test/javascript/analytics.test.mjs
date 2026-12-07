@@ -506,6 +506,17 @@ describe('Personal Ledger page navigation', () => {
     assert.ok(appJs.includes("setAttribute('data-module', moduleName)"), 'ledger must activate its own theme');
     assert.ok(stylesCss.includes('[data-module="ledger"]') && stylesCss.includes('--module-primary: #C2185B;'),
       'ledger must use the radish pink color theme');
+    assert.ok(
+      ['expenses', 'trips', 'ledger'].every(moduleName =>
+        indexHtml.includes(`module-logo-${moduleName}`)
+      ),
+      'each module must have its own relevant brand icon'
+    );
+    assert.ok(
+      stylesCss.includes('background: var(--module-primary);') &&
+        stylesCss.includes('background: var(--module-accent);'),
+      'brand icon and selected Workspace item must use the active module theme'
+    );
     assert.ok(ledgerJs.includes('window.activateLedgerView'), 'ledger data must load when its page is activated');
     assert.ok(
       indexHtml.includes('<dialog class="ledger-entry-dialog" id="ledgerEntryDetailsDialog"') &&
@@ -515,6 +526,11 @@ describe('Personal Ledger page navigation', () => {
     assert.ok(
       !indexHtml.includes('id="drawerActivityTimeline"'),
       'entry details popup must not show the removed Activity Timeline panel'
+    );
+    assert.ok(
+      ledgerJs.includes('collapse.style.display = isExpanded || isDesktop ? \'none\' : \'block\'') &&
+        ledgerJs.includes('if (desktopRow && isDesktop)'),
+      'desktop expansion must show only one Activity Timeline while mobile keeps its card accordion'
     );
   });
 });

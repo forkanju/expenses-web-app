@@ -85,8 +85,6 @@ const dashboardSection = document.querySelector('#dashboardSection');
 const expensesSection = document.querySelector('#expensesSection');
 const categoriesSection = document.querySelector('#categoriesSection');
 const openCategoryFromSectionBtn = document.querySelector('#openCategoryFromSectionBtn');
-const topbarBrandIcon = document.querySelector('#topbarBrandIcon');
-
 // Add Expense Modal Elements
 const addExpenseDialog = document.querySelector('#addExpenseDialog');
 const closeAddExpenseDialog = document.querySelector('#closeAddExpenseDialog');
@@ -2495,8 +2493,6 @@ function switchModule(moduleName, saveState = true) {
     if (moduleHeaderTitle) moduleHeaderTitle.textContent = MODULES[moduleName].title;
     if (moduleHeaderSubtitle) moduleHeaderSubtitle.textContent = MODULES[moduleName].subtitle;
     if (moduleBrandBadgeText) moduleBrandBadgeText.textContent = MODULES[moduleName].badge;
-    if (topbarBrandIcon) topbarBrandIcon.textContent = moduleName === 'trips' ? 'T' : (moduleName === 'ledger' ? 'L' : 'E');
-
     // 4. Update switcher tabs
     const isExp = moduleName === 'expenses';
     [moduleSwitchExpenses, moduleSwitchTrips, moduleSwitchLedger].forEach((btn, index) => {

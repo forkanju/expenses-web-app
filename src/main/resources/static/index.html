@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
           rel="stylesheet">
-    <link rel="stylesheet" href="/styles.css?v=44">
+    <link rel="stylesheet" href="/styles.css?v=45">
 </head>
 <body>
 <!-- Floating Toast Notifications Container -->
@@ -19,7 +19,23 @@
     <header class="app-topbar">
         <div class="topbar-left">
             <div class="topbar-brand">
-                <div class="topbar-brand-icon" id="topbarBrandIcon" aria-hidden="true">E</div>
+                <div class="topbar-brand-icon" id="topbarBrandIcon" aria-hidden="true">
+                    <svg class="module-logo module-logo-expenses" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="5" width="18" height="14" rx="2"/>
+                        <path d="M3 9h18M7 15h3"/>
+                    </svg>
+                    <svg class="module-logo module-logo-trips" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"/>
+                        <path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8 4.8-2.2Z"/>
+                    </svg>
+                    <svg class="module-logo module-logo-ledger" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M5 3.5h14v17H7a2 2 0 0 1-2-2v-15Z"/>
+                        <path d="M8 7h7M8 11h7M8 15h4"/>
+                    </svg>
+                </div>
                 <h1 id="moduleHeaderTitle" class="topbar-brand-title">Expense Tracker</h1>
             </div>
         </div>

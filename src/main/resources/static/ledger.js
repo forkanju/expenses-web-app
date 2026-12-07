@@ -522,10 +522,11 @@
         const collapse = ledgerEntriesContainer.querySelector(`#activityCollapse_${id}`);
         const desktopRow = ledgerEntriesContainer.querySelector(`#activityRowDesktop_${id}`);
         const isExpanded = btn.classList.contains('expanded');
+        const isDesktop = window.innerWidth > 640;
 
         btn.classList.toggle('expanded', !isExpanded);
-        if (collapse) collapse.style.display = isExpanded ? 'none' : 'block';
-        if (desktopRow && window.innerWidth > 640) {
+        if (collapse) collapse.style.display = isExpanded || isDesktop ? 'none' : 'block';
+        if (desktopRow && isDesktop) {
           desktopRow.style.display = isExpanded ? 'none' : 'table-row';
         }
       });
