@@ -1404,8 +1404,26 @@
   }
 
   window.activateLedgerView = () => {
-    if (ledgerSection && ledgerSection.classList.contains('active')) loadLedgerData();
+    if (ledgerSection && ledgerSection.classList.contains('active')) {
+      updateDrawerViewportOffset();
+      loadLedgerData();
+    }
   };
+
+  function updateDrawerViewportOffset() {
+    const topbar = document.querySelector('.app-topbar');
+    if (topbar) {
+      document.documentElement.style.setProperty('--ledger-drawer-top', `${Math.ceil(topbar.getBoundingClientRect().bottom)}px`);
+    }
+  }
+
+  updateDrawerViewportOffset();
+  if (typeof ResizeObserver !== 'undefined') {
+    const topbar = document.querySelector('.app-topbar');
+    if (topbar) new ResizeObserver(updateDrawerViewportOffset).observe(topbar);
+  } else {
+    window.addEventListener('resize', updateDrawerViewportOffset);
+  }
 
   // Expose for debugging if needed
   window.refreshPersonalLedger = loadLedgerData;

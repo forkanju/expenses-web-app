@@ -4730,6 +4730,22 @@ dialog.ledger-dialog[open] {
   background: transparent;
 }
 
+#ledgerSection .ledger-side-drawer {
+  position: fixed;
+  top: var(--ledger-drawer-top, 60px);
+  right: 0;
+  bottom: 0;
+  width: min(380px, 92vw);
+}
+
+#ledgerSection .ledger-drawer-backdrop {
+  position: fixed;
+  top: var(--ledger-drawer-top, 60px);
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+
 .workspace-shell.ledger-module-active {
   grid-template-columns: minmax(0, 1fr);
 }

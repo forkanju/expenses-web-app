@@ -500,5 +500,14 @@ describe('Personal Ledger page navigation', () => {
     assert.ok(!indexHtml.includes('<dialog id="ledgerDialog"'), 'ledger page must not be a dialog');
     assert.ok(appJs.includes("switchModule('ledger')"), 'module switcher must navigate to the ledger');
     assert.ok(ledgerJs.includes('window.activateLedgerView'), 'ledger data must load when its page is activated');
+    assert.ok(
+      ledgerJs.includes('updateDrawerViewportOffset') && ledgerJs.includes('ResizeObserver'),
+      'drawer position must track the responsive top bar'
+    );
+    assert.ok(
+      fs.readFileSync(path.resolve(process.cwd(), 'src/main/resources/static/styles.css'), 'utf8')
+        .includes('#ledgerSection .ledger-side-drawer {\n  position: fixed;'),
+      'ledger drawer must stay fixed to the viewport instead of scrolling with page content'
+    );
   });
 });
