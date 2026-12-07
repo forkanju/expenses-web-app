@@ -60,10 +60,9 @@
   const ledgerEntriesContainer = document.querySelector('#ledgerEntriesContainer');
   const ledgerFooterStats = document.querySelector('#ledgerFooterStats');
 
-  // Drawer Elements (Side details & actions panel)
-  const ledgerSideDrawer = document.querySelector('#ledgerSideDrawer');
+  // Entry details dialog elements
+  const ledgerSideDrawer = document.querySelector('#ledgerEntryDetailsDialog');
   const closeLedgerDrawerBtn = document.querySelector('#closeLedgerDrawerBtn');
-  const ledgerDrawerBackdrop = document.querySelector('#ledgerDrawerBackdrop');
   const drawerPersonAvatar = document.querySelector('#drawerPersonAvatar');
   const drawerPersonName = document.querySelector('#drawerPersonName');
   const drawerTypeBadge = document.querySelector('#drawerTypeBadge');
@@ -75,7 +74,6 @@
   const drawerEntryDate = document.querySelector('#drawerEntryDate');
   const drawerDueDate = document.querySelector('#drawerDueDate');
   const drawerNoteBox = document.querySelector('#drawerNoteBox');
-  const drawerActivityTimeline = document.querySelector('#drawerActivityTimeline');
   const drawerPaymentBtn = document.querySelector('#drawerPaymentBtn');
   const drawerPaymentTitle = document.querySelector('#drawerPaymentTitle');
   const drawerPaymentSubtitle = document.querySelector('#drawerPaymentSubtitle');
@@ -533,7 +531,7 @@
       });
     });
 
-    // 3-dots button click opens drawer
+    // 3-dots button click opens entry details
     ledgerEntriesContainer.querySelectorAll('.btn-open-row-drawer').forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -545,7 +543,7 @@
       });
     });
 
-    // Row click opens drawer
+    // Row click opens entry details
     ledgerEntriesContainer.querySelectorAll('.ledger-row').forEach(row => {
       row.addEventListener('click', (e) => {
         const id = Number(row.dataset.entryId);
@@ -561,7 +559,7 @@
   }
 
   // ====================================================
-  // LEDGER DETAILS & ACTIONS SIDE DRAWER (SIDEBAR)
+  // LEDGER ENTRY DETAILS & ACTIONS DIALOG
   // ====================================================
 
   function openDrawer(entry) {
@@ -625,11 +623,6 @@
       drawerNoteBox.textContent = entry.note ? entry.note : 'No note added for this transaction.';
     }
 
-    if (drawerActivityTimeline) {
-      drawerActivityTimeline.innerHTML = renderActivityTimelineHtml(entry, false);
-      attachTimelineDeleteListeners(drawerActivityTimeline, entry);
-    }
-
     // Button titles & states
     if (drawerPaymentTitle) {
       drawerPaymentTitle.textContent = isSettled ? 'View Payment History' : 'Record Settlement / Payment';
@@ -644,26 +637,14 @@
       drawerSettleSubtitle.textContent = isSettled ? 'Restore entry back to pending' : 'One-click full settlement';
     }
 
+    if (!ledgerSideDrawer.open) ledgerSideDrawer.showModal();
     ledgerSideDrawer.classList.add('open');
-    ledgerSideDrawer.setAttribute('aria-hidden', 'false');
-    if (ledgerDrawerBackdrop) {
-      ledgerDrawerBackdrop.classList.add('open');
-      ledgerDrawerBackdrop.style.display = 'block';
-    }
   }
 
   function closeDrawer() {
     if (ledgerSideDrawer) {
+      if (ledgerSideDrawer.open) ledgerSideDrawer.close();
       ledgerSideDrawer.classList.remove('open');
-      ledgerSideDrawer.setAttribute('aria-hidden', 'true');
-    }
-    if (ledgerDrawerBackdrop) {
-      ledgerDrawerBackdrop.classList.remove('open');
-      setTimeout(() => {
-        if (!ledgerSideDrawer.classList.contains('open') && ledgerDrawerBackdrop) {
-          ledgerDrawerBackdrop.style.display = 'none';
-        }
-      }, 200);
     }
     activeDrawerEntry = null;
   }
@@ -1179,8 +1160,20 @@
     if (closeLedgerDrawerBtn) {
       closeLedgerDrawerBtn.addEventListener('click', closeDrawer);
     }
-    if (ledgerDrawerBackdrop) {
-      ledgerDrawerBackdrop.addEventListener('click', closeDrawer);
+    if (ledgerSideDrawer) {
+      ledgerSideDrawer.addEventListener('cancel', (event) => {
+        event.preventDefault();
+        closeDrawer();
+      });
+      ledgerSideDrawer.addEventListener('click', (event) => {
+        const bounds = ledgerSideDrawer.getBoundingClientRect();
+        if (
+          event.clientX < bounds.left || event.clientX > bounds.right ||
+          event.clientY < bounds.top || event.clientY > bounds.bottom
+        ) {
+          closeDrawer();
+        }
+      });
     }
 
     // Drawer Record Payment Action
@@ -1253,14 +1246,6 @@
         }
       });
     }
-
-    // Escape key closes drawer if open
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && ledgerSideDrawer && ledgerSideDrawer.classList.contains('open')) {
-        e.stopPropagation();
-        closeDrawer();
-      }
-    });
 
     // Payment Dialog Close
     if (closePaymentDialogBtn) closePaymentDialogBtn.addEventListener('click', closePaymentDialog);
@@ -1405,25 +1390,9 @@
 
   window.activateLedgerView = () => {
     if (ledgerSection && ledgerSection.classList.contains('active')) {
-      updateDrawerViewportOffset();
       loadLedgerData();
     }
   };
-
-  function updateDrawerViewportOffset() {
-    const topbar = document.querySelector('.app-topbar');
-    if (topbar) {
-      document.documentElement.style.setProperty('--ledger-drawer-top', `${Math.ceil(topbar.getBoundingClientRect().bottom)}px`);
-    }
-  }
-
-  updateDrawerViewportOffset();
-  if (typeof ResizeObserver !== 'undefined') {
-    const topbar = document.querySelector('.app-topbar');
-    if (topbar) new ResizeObserver(updateDrawerViewportOffset).observe(topbar);
-  } else {
-    window.addEventListener('resize', updateDrawerViewportOffset);
-  }
 
   // Expose for debugging if needed
   window.refreshPersonalLedger = loadLedgerData;

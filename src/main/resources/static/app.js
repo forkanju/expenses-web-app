@@ -2472,10 +2472,10 @@ const moduleHeaderSubtitle = document.querySelector('#moduleHeaderSubtitle');
 const moduleBrandBadgeText = document.querySelector('#moduleBrandBadgeText');
 const expensesNavGroup = document.querySelector('#expensesNavGroup');
 const tripsNavGroup = document.querySelector('#tripsNavGroup');
+const ledgerNavGroup = document.querySelector('#ledgerNavGroup');
 const viewTripsBtn = document.querySelector('#viewTripsBtn');
 const tripsSection = document.querySelector('#tripsSection');
 const ledgerSection = document.querySelector('#ledgerSection');
-const workspaceShell = document.querySelector('.workspace-shell');
 
 let currentActiveModule = 'expenses';
 
@@ -2484,7 +2484,6 @@ function switchModule(moduleName, saveState = true) {
         moduleName = 'expenses';
     }
     currentActiveModule = moduleName;
-    if (workspaceShell) workspaceShell.classList.toggle('ledger-module-active', moduleName === 'ledger');
 
     // 1. Set theme data attribute on documentElement
     const themeModule = moduleName === 'ledger' ? 'expenses' : moduleName;
@@ -2511,6 +2510,7 @@ function switchModule(moduleName, saveState = true) {
     // 5. Update Navigation Groups
     if (expensesNavGroup) expensesNavGroup.style.display = isExp ? 'flex' : 'none';
     if (tripsNavGroup) tripsNavGroup.style.display = moduleName === 'trips' ? 'flex' : 'none';
+    if (ledgerNavGroup) ledgerNavGroup.style.display = moduleName === 'ledger' ? 'flex' : 'none';
 
     // 6. Update View Sections
     if (isExp) {

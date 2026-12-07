@@ -498,16 +498,19 @@ describe('Personal Ledger page navigation', () => {
     assert.ok(indexHtml.includes('id="moduleSwitchLedger"'), 'header must include a Personal Ledger tab');
     assert.ok(indexHtml.includes('<section id="ledgerSection" class="view-panel"'), 'ledger must render as a page section');
     assert.ok(!indexHtml.includes('<dialog id="ledgerDialog"'), 'ledger page must not be a dialog');
+    assert.ok(indexHtml.includes('id="ledgerNavGroup"'), 'ledger page must have a Workspace sidebar navigation group');
+    assert.ok(appJs.includes("ledgerNavGroup.style.display = moduleName === 'ledger' ? 'flex' : 'none'"),
+      'Workspace sidebar must remain available when the ledger module is active');
     assert.ok(appJs.includes("switchModule('ledger')"), 'module switcher must navigate to the ledger');
     assert.ok(ledgerJs.includes('window.activateLedgerView'), 'ledger data must load when its page is activated');
     assert.ok(
-      ledgerJs.includes('updateDrawerViewportOffset') && ledgerJs.includes('ResizeObserver'),
-      'drawer position must track the responsive top bar'
+      indexHtml.includes('<dialog class="ledger-entry-dialog" id="ledgerEntryDetailsDialog"') &&
+        ledgerJs.includes('ledgerSideDrawer.showModal()'),
+      'clicking an entry must open its details in a popup dialog'
     );
     assert.ok(
-      fs.readFileSync(path.resolve(process.cwd(), 'src/main/resources/static/styles.css'), 'utf8')
-        .includes('#ledgerSection .ledger-side-drawer {\n  position: fixed;'),
-      'ledger drawer must stay fixed to the viewport instead of scrolling with page content'
+      !indexHtml.includes('id="drawerActivityTimeline"'),
+      'entry details popup must not show the removed Activity Timeline panel'
     );
   });
 });

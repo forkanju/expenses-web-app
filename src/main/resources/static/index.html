@@ -220,6 +220,14 @@
                     <span>My Trips</span>
                 </button>
             </nav>
+
+            <!-- Personal Ledger Sidebar Nav -->
+            <nav class="sidebar-nav" id="ledgerNavGroup" style="display: none;" role="tablist" aria-label="Ledger Views">
+                <button type="button" class="sidebar-nav-btn active" id="viewLedgerBtn" role="tab" aria-selected="true"
+                        aria-controls="ledgerSection">
+                    <span>Personal Ledger</span>
+                </button>
+            </nav>
         </aside>
 
         <div class="workspace-main">
@@ -1911,8 +1919,8 @@
             <span class="ledger-footer-stats" id="ledgerFooterStats">0 entries</span>
         </div>
 
-        <!-- Slide-over Entry Details & Actions Drawer (Sidebar) -->
-        <aside class="ledger-side-drawer" id="ledgerSideDrawer" aria-hidden="true">
+        <!-- Entry Details & Actions Popup -->
+        <dialog class="ledger-entry-dialog" id="ledgerEntryDetailsDialog" aria-labelledby="drawerPersonName">
             <div class="drawer-header">
                 <div class="drawer-header-left">
                     <span class="drawer-avatar" id="drawerPersonAvatar">?</span>
@@ -1969,21 +1977,6 @@
                     <div class="drawer-note-box" id="drawerNoteBox">No note provided</div>
                 </div>
 
-                <!-- Activity Timeline in Drawer -->
-                <div class="drawer-section">
-                    <h4 class="drawer-section-title">
-                        <svg class="activity-pulse-icon" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                             stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
-                             style="vertical-align: -2px; margin-right: 4px;">
-                            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-                        </svg>
-                        Activity Timeline
-                    </h4>
-                    <div class="activity-timeline-list drawer-timeline" id="drawerActivityTimeline">
-                        <!-- Populated dynamically -->
-                    </div>
-                </div>
-
                 <!-- Actions Section -->
                 <div class="drawer-section">
                     <h4 class="drawer-section-title">Actions</h4>
@@ -2022,8 +2015,7 @@
                     </div>
                 </div>
             </div>
-        </aside>
-        <div class="ledger-drawer-backdrop" id="ledgerDrawerBackdrop"></div>
+        </dialog>
     </div>
 </section>
         </div><!-- /.workspace-main -->

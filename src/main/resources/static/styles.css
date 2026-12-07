@@ -4730,30 +4730,6 @@ dialog.ledger-dialog[open] {
   background: transparent;
 }
 
-#ledgerSection .ledger-side-drawer {
-  position: fixed;
-  top: var(--ledger-drawer-top, 60px);
-  right: 0;
-  bottom: 0;
-  width: min(380px, 92vw);
-}
-
-#ledgerSection .ledger-drawer-backdrop {
-  position: fixed;
-  top: var(--ledger-drawer-top, 60px);
-  right: 0;
-  bottom: 0;
-  left: 0;
-}
-
-.workspace-shell.ledger-module-active {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.workspace-shell.ledger-module-active .app-sidebar {
-  display: none;
-}
-
 .ledger-dialog-header {
   display: flex;
   align-items: flex-start;
@@ -5416,46 +5392,33 @@ dialog.ledger-dialog[open] {
 }
 
 /* ==================================================== */
-/* LEDGER SIDE DRAWER (SIDEBAR) & DETAILS               */
+/* LEDGER ENTRY DETAILS & ACTIONS POPUP                 */
 /* ==================================================== */
 
-.ledger-side-drawer {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: min(380px, 92%);
-  background: #ffffff;
-  border-left: 1px solid var(--border);
-  box-shadow: -8px 0 32px rgba(15, 23, 42, 0.16);
-  z-index: 60;
-  display: flex;
-  flex-direction: column;
-  transform: translateX(100%);
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.25s;
-  visibility: hidden;
-  will-change: transform;
-}
-
-.ledger-side-drawer.open {
-  transform: translateX(0);
-  visibility: visible;
-}
-
-.ledger-drawer-backdrop {
-  position: absolute;
+#ledgerSection .ledger-entry-dialog {
+  position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.22);
-  backdrop-filter: blur(1.5px);
-  z-index: 50;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s ease;
+  margin: auto;
+  padding: 0;
+  width: min(520px, calc(100vw - 32px));
+  max-width: none;
+  max-height: min(820px, calc(100dvh - 40px));
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28);
+  overflow: hidden;
+  display: none;
+  flex-direction: column;
 }
 
-.ledger-drawer-backdrop.open {
-  opacity: 1;
-  pointer-events: auto;
+#ledgerSection .ledger-entry-dialog[open] {
+  display: flex;
+}
+
+#ledgerSection .ledger-entry-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
 }
 
 .drawer-header {
@@ -6024,10 +5987,10 @@ dialog.ledger-dialog[open] {
     touch-action: manipulation;
   }
 
-  /* Full-width slide drawer on mobile */
-  .ledger-side-drawer {
-    width: 100% !important;
-    border-left: none !important;
+  #ledgerSection .ledger-entry-dialog {
+    width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    border-radius: 14px;
   }
 
   .drawer-header {
@@ -6558,23 +6521,6 @@ dialog.ledger-payment-dialog[open] {
 .btn-delete-step:hover {
   background: #fee2e2;
   color: #dc2626;
-}
-
-/* Timeline in Side Drawer */
-.drawer-timeline {
-  max-height: 250px;
-  padding-left: 30px;
-}
-
-.drawer-timeline::before {
-  left: 13px;
-}
-
-.drawer-timeline .activity-node {
-  left: -30px;
-  width: 26px;
-  height: 26px;
-  font-size: 0.7rem;
 }
 
 /* Entry Item Timeline Accordion (Directly inside transaction cards / rows) */
