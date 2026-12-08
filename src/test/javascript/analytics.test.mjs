@@ -447,6 +447,28 @@ describe('Project-Wise Expense Manager Configuration & DOM Structure', () => {
       'new projects must always use the current month'
     );
   });
+
+  test('Add Expense total follows its selected project immediately', () => {
+    const appJs = fs.readFileSync(path.resolve(process.cwd(), 'src/main/resources/static/app.js'), 'utf8');
+
+    assert.ok(appJs.includes('function updateAddExpenseTotal(projectId = null)'),
+      'Add Expense total must be derived from the selected project');
+    assert.ok(appJs.includes('allProjects.find(item => String(item.id) === selectedProjectId)') &&
+      appJs.includes('Number(project.totalAmount)'),
+      'Add Expense total must use the selected project total rather than the last loaded summary');
+    assert.ok(appJs.includes("expenseProject.addEventListener('change'") &&
+      appJs.includes('updateAddExpenseTotal(targetProjectId || null)'),
+      'changing or opening the Add Expense project must refresh its total immediately');
+  });
+
+  test('Add Expense date value is left-aligned on mobile', () => {
+    const stylesCss = fs.readFileSync(path.resolve(process.cwd(), 'src/main/resources/static/styles.css'), 'utf8');
+    assert.ok(
+      stylesCss.includes('#addExpenseDialog input[type="date"]::-webkit-date-and-time-value {\n    text-align: left;') &&
+        stylesCss.includes('justify-content: flex-start;'),
+      'mobile Add Expense date value must align with the other form fields'
+    );
+  });
 });
 
 describe('Trip Card Projects-Style Financial Summary', () => {

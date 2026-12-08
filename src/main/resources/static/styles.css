@@ -7978,6 +7978,23 @@ dialog.add-expense-dialog[open] {
   .add-expense-dialog-content {
     padding: 18px 16px 16px;
   }
+
+  #addExpenseDialog input[type="date"] {
+    padding-inline: 14px;
+    text-align: left;
+    font-size: 16px;
+  }
+
+  #addExpenseDialog input[type="date"]::-webkit-date-and-time-value {
+    text-align: left;
+  }
+
+  #addExpenseDialog input[type="date"]::-webkit-datetime-edit {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 0;
+  }
 }
 
 @media (max-width: 380px) {

@@ -580,6 +580,7 @@ function renderProjectsUI() {
         } else if (allProjects.length) {
             expenseProject.value = String(allProjects[0].id);
         }
+        updateAddExpenseTotal();
     }
 
     if (editExpenseProject) {
@@ -923,10 +924,23 @@ function renderSummary(summary) {
     if (cardTotalAmount) cardTotalAmount.textContent = money.format(total);
     if (cardTotalItems) cardTotalItems.textContent = items;
 
-    // Update Manage Expenses view total highlights
-    if (manageTotalAmount) manageTotalAmount.textContent = money.format(total);
+    updateAddExpenseTotal();
+}
+
+function updateAddExpenseTotal(projectId = null) {
+    if (!manageTotalAmount) return;
+    const selectedProjectId = projectId !== null && projectId !== undefined
+        ? String(projectId)
+        : (expenseProject ? expenseProject.value : '');
+    const project = allProjects.find(item => String(item.id) === selectedProjectId);
+    const total = project ? Number(project.totalAmount) || 0 : 0;
+    const items = project ? Number(project.expenseCount) || 0 : 0;
+
+    manageTotalAmount.textContent = money.format(total);
     if (addExpenseTotalPill) {
-        addExpenseTotalPill.title = `Total: ${money.format(total)} (${items} transaction${items === 1 ? '' : 's'})`;
+        addExpenseTotalPill.title = project
+            ? `${project.name}: ${money.format(total)} (${items} transaction${items === 1 ? '' : 's'})`
+            : 'Select a project to see its total';
     }
 }
 
@@ -1666,6 +1680,7 @@ function openAddExpenseModal(projectId = null) {
     if (expenseProject && targetProjectId) {
         expenseProject.value = targetProjectId;
     }
+    updateAddExpenseTotal(targetProjectId || null);
     if (expenseForm && expenseForm.expenseDate && !expenseForm.expenseDate.value) {
         expenseForm.expenseDate.value = DateRangeUtils.formatLocalDate(new Date());
     }
@@ -2119,6 +2134,7 @@ if (projectsCardsGrid) {
             }
             if (activeProjectSelect) activeProjectSelect.value = String(project.id);
             if (expenseProject) expenseProject.value = String(project.id);
+            updateAddExpenseTotal(project.id);
             const activeMonthFilter = projectMonthFilter ? projectMonthFilter.value : '';
             const visibleProjects = activeMonthFilter
                 ? allProjects.filter(p => p.projectMonth === activeMonthFilter)
@@ -2195,9 +2211,11 @@ if (projectForm) {
 
             if (projectFormContext === 'expenseForm' && expenseProject) {
                 expenseProject.value = String(saved.id);
+                updateAddExpenseTotal(saved.id);
             } else if (projectFormContext === 'toolbar' && activeProjectSelect) {
                 activeProjectSelect.value = String(saved.id);
                 if (expenseProject) expenseProject.value = String(saved.id);
+                updateAddExpenseTotal(saved.id);
                 renderProjectQuickChips(
                     projectMonthFilter && projectMonthFilter.value
                         ? allProjects.filter(p => p.projectMonth === projectMonthFilter.value)
@@ -2231,6 +2249,7 @@ if (manageProjectsList) {
             renderProjectsUI();
             if (activeProjectSelect) activeProjectSelect.value = String(project.id);
             if (expenseProject) expenseProject.value = String(project.id);
+            updateAddExpenseTotal(project.id);
             renderProjectQuickChips(
                 projectMonthFilter && projectMonthFilter.value
                     ? allProjects.filter(p => p.projectMonth === projectMonthFilter.value)
@@ -2266,6 +2285,7 @@ if (activeProjectSelect) {
         currentExpensePage = 1;
         if (activeProjectSelect.value && expenseProject) {
             expenseProject.value = activeProjectSelect.value;
+            updateAddExpenseTotal(activeProjectSelect.value);
         }
         const activeMonthFilter = projectMonthFilter ? projectMonthFilter.value : '';
         const visibleProjects = activeMonthFilter
@@ -2273,6 +2293,12 @@ if (activeProjectSelect) {
             : allProjects;
         renderProjectQuickChips(visibleProjects, activeMonthFilter);
         loadExpenses().catch(showLoadError);
+    });
+}
+
+if (expenseProject) {
+    expenseProject.addEventListener('change', () => {
+        updateAddExpenseTotal(expenseProject.value);
     });
 }
 
@@ -2291,6 +2317,7 @@ if (projectQuickChipsBar) {
         }
         if (projectId && expenseProject) {
             expenseProject.value = projectId;
+            updateAddExpenseTotal(projectId);
         }
         const activeMonthFilter = projectMonthFilter ? projectMonthFilter.value : '';
         const visibleProjects = activeMonthFilter
