@@ -36,7 +36,14 @@ public class LedgerService {
         }
 
         if (status != null) {
-            spec = spec.and((root, query, cb) -> cb.equal(root.get("status"), status));
+            if (status == LedgerStatus.PENDING) {
+                spec = spec.and((root, query, cb) -> root.get("status").in(
+                        LedgerStatus.PENDING,
+                        LedgerStatus.PARTIALLY_SETTLED
+                ));
+            } else {
+                spec = spec.and((root, query, cb) -> cb.equal(root.get("status"), status));
+            }
         }
 
         if (personName != null && !personName.isBlank()) {

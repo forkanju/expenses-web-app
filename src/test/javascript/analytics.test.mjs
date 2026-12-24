@@ -572,5 +572,20 @@ describe('Personal Ledger page navigation', () => {
         ledgerJs.includes('if (desktopRow && isDesktop)'),
       'desktop expansion must show only one Activity Timeline while mobile keeps its card accordion'
     );
+    assert.ok(
+      indexHtml.includes('class="ledger-filter-pill active" data-filter="PENDING"') &&
+        ledgerJs.includes("let activeFilter = 'PENDING';"),
+      'ledger must default to Pending filter'
+    );
+    assert.ok(
+      ledgerJs.includes("if (activeFilter === 'PENDING' && entry.status !== 'PENDING' && entry.status !== 'PARTIALLY_SETTLED') return false;") &&
+        ledgerJs.includes("if (activeFilter === 'SETTLED' && entry.status !== 'SETTLED') return false;"),
+      'Pending filter must include partially settled entries while Settled only includes fully settled entries'
+    );
+    assert.ok(
+      ledgerJs.includes('<strong class="${amountClass}">${amountSign}${formatCurrency(remainingAmt)}</strong>') &&
+        ledgerJs.includes('<span class="initial-amount-text">Initial: ${formatCurrency(originalAmt)}</span>'),
+      'partially settled ledger entries must display remaining due as the main amount with initial amount smaller below'
+    );
   });
 });

@@ -14,7 +14,7 @@
   // State
   let allEntries = [];
   let summaryData = null;
-  let activeFilter = 'ALL'; // 'ALL', 'RECEIVABLE', 'PAYABLE', 'PENDING', 'PARTIALLY_SETTLED', 'SETTLED'
+  let activeFilter = 'PENDING'; // 'ALL', 'RECEIVABLE', 'PAYABLE', 'PENDING', 'PARTIALLY_SETTLED', 'SETTLED'
   let searchQuery = '';
   let editingEntryId = null;
   let currentPaymentEntry = null;
@@ -312,7 +312,7 @@
       // Filter by type or status
       if (activeFilter === 'RECEIVABLE' && entry.type !== 'RECEIVABLE') return false;
       if (activeFilter === 'PAYABLE' && entry.type !== 'PAYABLE') return false;
-      if (activeFilter === 'PENDING' && entry.status !== 'PENDING') return false;
+      if (activeFilter === 'PENDING' && entry.status !== 'PENDING' && entry.status !== 'PARTIALLY_SETTLED') return false;
       if (activeFilter === 'PARTIALLY_SETTLED' && entry.status !== 'PARTIALLY_SETTLED') return false;
       if (activeFilter === 'SETTLED' && entry.status !== 'SETTLED') return false;
 
@@ -340,7 +340,23 @@
     }
 
     if (filtered.length === 0) {
-      const hasFilter = searchQuery || activeFilter !== 'ALL';
+      const hasEntries = allEntries.length > 0;
+      const isDefaultPendingEmpty = hasEntries && !searchQuery && activeFilter === 'PENDING';
+      const hasCustomFilter = hasEntries && (Boolean(searchQuery) || activeFilter !== 'PENDING');
+
+      let emptyTitle = 'No Ledger Records Found';
+      let emptyDesc = 'Track money you lent (kar kache paben) or borrowed (kake deben). Click "+ Add Entry" to record your first transaction.';
+      let emptyAction = `<button type="button" class="submit-button" id="ledgerEmptyAddBtn" style="display:inline-flex; width:auto; padding:7px 18px; margin-top:8px;">+ Add New Entry</button>`;
+
+      if (isDefaultPendingEmpty) {
+        emptyTitle = 'No Pending Entries';
+        emptyDesc = 'All your ledger entries are fully settled. Switch to All Entries or Settled to review past records.';
+        emptyAction = `<button type="button" class="preset-btn" id="ledgerShowAllBtn">Show All Entries</button>`;
+      } else if (hasCustomFilter) {
+        emptyDesc = 'No entries match your current filter or search criteria.';
+        emptyAction = `<button type="button" class="preset-btn" id="ledgerResetFiltersBtn">Reset Filters</button>`;
+      }
+
       ledgerEntriesContainer.innerHTML = `
         <div class="ledger-empty-state">
           <div class="empty-icon-circle">
@@ -350,23 +366,28 @@
               <line x1="9" y1="13" x2="13" y2="13"/>
             </svg>
           </div>
-          <h4>No Ledger Records Found</h4>
-          <p>${hasFilter
-            ? 'No entries match your current filter or search criteria.'
-            : 'Track money you lent (kar kache paben) or borrowed (kake deben). Click "+ Add Entry" to record your first transaction.'}</p>
-          ${hasFilter
-            ? `<button type="button" class="preset-btn" id="ledgerResetFiltersBtn">Reset Filters</button>`
-            : `<button type="button" class="submit-button" id="ledgerEmptyAddBtn" style="display:inline-flex; width:auto; padding:7px 18px; margin-top:8px;">+ Add New Entry</button>`}
+          <h4>${emptyTitle}</h4>
+          <p>${emptyDesc}</p>
+          ${emptyAction}
         </div>
       `;
 
       const resetBtn = ledgerEntriesContainer.querySelector('#ledgerResetFiltersBtn');
       if (resetBtn) {
         resetBtn.addEventListener('click', () => {
-          activeFilter = 'ALL';
+          activeFilter = 'PENDING';
           searchQuery = '';
           if (ledgerSearchInput) ledgerSearchInput.value = '';
           if (ledgerClearSearchBtn) ledgerClearSearchBtn.style.display = 'none';
+          updateFilterPillsUI();
+          renderViews();
+        });
+      }
+
+      const showAllBtn = ledgerEntriesContainer.querySelector('#ledgerShowAllBtn');
+      if (showAllBtn) {
+        showAllBtn.addEventListener('click', () => {
+          activeFilter = 'ALL';
           updateFilterPillsUI();
           renderViews();
         });
@@ -417,23 +438,24 @@
       const remainingAmt = Number(entry.remainingAmount) || 0;
       const percent = originalAmt > 0 ? Math.min(100, Math.round((settledAmt / originalAmt) * 100)) : 0;
 
-      let balanceBlock = `
-        <div class="cell-amount-block">
-          <strong class="${amountClass}">${amountSign}${formatCurrency(originalAmt)}</strong>
-      `;
+      let balanceBlock = '<div class="cell-amount-block">';
 
       if (isPartial) {
         balanceBlock += `
-          <span class="remaining-due-text">Due: <strong>${formatCurrency(remainingAmt)}</strong></span>
+          <strong class="${amountClass}">${amountSign}${formatCurrency(remainingAmt)}</strong>
+          <span class="initial-amount-text">Initial: ${formatCurrency(originalAmt)}</span>
           <span class="settled-paid-text">Paid: ${formatCurrency(settledAmt)} (${percent}%)</span>
           <div class="mini-progress-track" title="${percent}% settled">
             <div class="mini-progress-bar" style="width: ${percent}%;"></div>
           </div>
         `;
-      } else if (isSettled) {
+      } else {
         balanceBlock += `
-          <span class="settled-paid-text">✓ Fully Paid (${formatCurrency(settledAmt)})</span>
+          <strong class="${amountClass}">${amountSign}${formatCurrency(originalAmt)}</strong>
         `;
+        if (isSettled) {
+          balanceBlock += `<span class="settled-paid-text">✓ Fully Paid (${formatCurrency(settledAmt)})</span>`;
+        }
       }
       balanceBlock += `</div>`;
 

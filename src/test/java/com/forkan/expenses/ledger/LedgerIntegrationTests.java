@@ -371,4 +371,68 @@ class LedgerIntegrationTests {
                 .andExpect(jsonPath("$.status", equalTo("PARTIALLY_SETTLED")))
                 .andExpect(jsonPath("$.payments", hasSize(2)));
     }
+
+    @Test
+    void pendingStatusFilterIncludesPartiallySettledAndExcludesFullySettled() throws Exception {
+        ledgerRepository.save(new LedgerEntry(
+                "sub-user-a",
+                "Unpaid Person",
+                LedgerType.RECEIVABLE,
+                new BigDecimal("1000.00"),
+                BigDecimal.ZERO,
+                LocalDate.of(2026, 11, 20),
+                null,
+                LedgerStatus.PENDING,
+                "Pending entry"
+        ));
+        ledgerRepository.save(new LedgerEntry(
+                "sub-user-a",
+                "Partial Person",
+                LedgerType.RECEIVABLE,
+                new BigDecimal("1000.00"),
+                new BigDecimal("400.00"),
+                LocalDate.of(2026, 11, 21),
+                null,
+                LedgerStatus.PARTIALLY_SETTLED,
+                "Partially settled entry"
+        ));
+        ledgerRepository.save(new LedgerEntry(
+                "sub-user-a",
+                "Settled Person",
+                LedgerType.PAYABLE,
+                new BigDecimal("500.00"),
+                new BigDecimal("500.00"),
+                LocalDate.of(2026, 11, 22),
+                null,
+                LedgerStatus.SETTLED,
+                "Fully settled entry"
+        ));
+
+        // PENDING filter returns both PENDING and PARTIALLY_SETTLED entries
+        mockMvc.perform(get("/api/ledger")
+                        .param("status", "PENDING")
+                        .with(user("sub-user-a")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].personName", equalTo("Partial Person")))
+                .andExpect(jsonPath("$[0].remainingAmount", equalTo(600.0)))
+                .andExpect(jsonPath("$[0].amount", equalTo(1000.0)))
+                .andExpect(jsonPath("$[1].personName", equalTo("Unpaid Person")));
+
+        // PARTIALLY_SETTLED filter returns only partially settled entries
+        mockMvc.perform(get("/api/ledger")
+                        .param("status", "PARTIALLY_SETTLED")
+                        .with(user("sub-user-a")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].personName", equalTo("Partial Person")));
+
+        // SETTLED filter returns only fully settled entries
+        mockMvc.perform(get("/api/ledger")
+                        .param("status", "SETTLED")
+                        .with(user("sub-user-a")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].personName", equalTo("Settled Person")));
+    }
 }
