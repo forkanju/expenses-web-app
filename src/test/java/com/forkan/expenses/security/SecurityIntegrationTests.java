@@ -205,4 +205,38 @@ class SecurityIntegrationTests {
         mockMvc.perform(get("/api/expenses").session(session))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void pwaAssetsArePubliclyAccessibleWithoutAuthentication() throws Exception {
+        mockMvc.perform(get("/manifest.json"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Finance Hub"))
+                .andExpect(jsonPath("$.display").value("standalone"))
+                .andExpect(jsonPath("$.start_url").value("/"))
+                .andExpect(jsonPath("$.icons.length()").value(4));
+
+        mockMvc.perform(get("/sw.js"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(Matchers.containsString("finance-hub-pwa-v1")));
+
+        mockMvc.perform(get("/pwa.js"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(Matchers.containsString("serviceWorker")));
+
+        mockMvc.perform(get("/offline.html"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(Matchers.containsString("You are offline")));
+
+        mockMvc.perform(get("/icons/icon-192.png"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/icons/icon-512.png"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/icons/icon-maskable-192.png"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/icons/apple-touch-icon.png"))
+                .andExpect(status().isOk());
+    }
 }
