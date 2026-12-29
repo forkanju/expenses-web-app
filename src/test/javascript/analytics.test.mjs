@@ -578,6 +578,11 @@ describe('Personal Ledger page navigation', () => {
       'ledger must default to Pending filter'
     );
     assert.ok(
+      ledgerJs.includes("if (activeFilter === 'RECEIVABLE' && (entry.type !== 'RECEIVABLE' || (entry.status !== 'PENDING' && entry.status !== 'PARTIALLY_SETTLED'))) return false;") &&
+        ledgerJs.includes("if (activeFilter === 'PAYABLE' && (entry.type !== 'PAYABLE' || (entry.status !== 'PENDING' && entry.status !== 'PARTIALLY_SETTLED'))) return false;"),
+      'Receivable and Payable filters must show only pending (including partially settled) entries'
+    );
+    assert.ok(
       ledgerJs.includes("if (activeFilter === 'PENDING' && entry.status !== 'PENDING' && entry.status !== 'PARTIALLY_SETTLED') return false;") &&
         ledgerJs.includes("if (activeFilter === 'SETTLED' && entry.status !== 'SETTLED') return false;"),
       'Pending filter must include partially settled entries while Settled only includes fully settled entries'

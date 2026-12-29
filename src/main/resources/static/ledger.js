@@ -310,8 +310,8 @@
   function getFilteredEntries() {
     return allEntries.filter(entry => {
       // Filter by type or status
-      if (activeFilter === 'RECEIVABLE' && entry.type !== 'RECEIVABLE') return false;
-      if (activeFilter === 'PAYABLE' && entry.type !== 'PAYABLE') return false;
+      if (activeFilter === 'RECEIVABLE' && (entry.type !== 'RECEIVABLE' || (entry.status !== 'PENDING' && entry.status !== 'PARTIALLY_SETTLED'))) return false;
+      if (activeFilter === 'PAYABLE' && (entry.type !== 'PAYABLE' || (entry.status !== 'PENDING' && entry.status !== 'PARTIALLY_SETTLED'))) return false;
       if (activeFilter === 'PENDING' && entry.status !== 'PENDING' && entry.status !== 'PARTIALLY_SETTLED') return false;
       if (activeFilter === 'PARTIALLY_SETTLED' && entry.status !== 'PARTIALLY_SETTLED') return false;
       if (activeFilter === 'SETTLED' && entry.status !== 'SETTLED') return false;
@@ -351,6 +351,14 @@
       if (isDefaultPendingEmpty) {
         emptyTitle = 'No Pending Entries';
         emptyDesc = 'All your ledger entries are fully settled. Switch to All Entries or Settled to review past records.';
+        emptyAction = `<button type="button" class="preset-btn" id="ledgerShowAllBtn">Show All Entries</button>`;
+      } else if (hasEntries && !searchQuery && activeFilter === 'RECEIVABLE') {
+        emptyTitle = 'No Pending Receivables';
+        emptyDesc = 'All receivable entries are settled or none are pending. Switch to All Entries or Settled to review past records.';
+        emptyAction = `<button type="button" class="preset-btn" id="ledgerShowAllBtn">Show All Entries</button>`;
+      } else if (hasEntries && !searchQuery && activeFilter === 'PAYABLE') {
+        emptyTitle = 'No Pending Payables';
+        emptyDesc = 'All payable entries are settled or none are pending. Switch to All Entries or Settled to review past records.';
         emptyAction = `<button type="button" class="preset-btn" id="ledgerShowAllBtn">Show All Entries</button>`;
       } else if (hasCustomFilter) {
         emptyDesc = 'No entries match your current filter or search criteria.';
