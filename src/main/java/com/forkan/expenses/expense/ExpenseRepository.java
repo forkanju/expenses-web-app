@@ -19,6 +19,14 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long>, JpaSpec
     boolean existsByProjectId(Long projectId);
     boolean existsByProjectIdAndUserId(Long projectId, String userId);
 
+    @Modifying(flushAutomatically = true)
+    @Query("delete from Expense expense where expense.project.id = :projectId")
+    int deleteByProjectId(@Param("projectId") Long projectId);
+
+    @Modifying(flushAutomatically = true)
+    @Query("delete from Expense expense where expense.project.id = :projectId and expense.userId = :userId")
+    int deleteByProjectIdAndUserId(@Param("projectId") Long projectId, @Param("userId") String userId);
+
     List<Expense> findAllByUserIdAndProjectIsNull(String userId);
 
     @Query("select e.project.id, count(e), count(distinct lower(e.category)), coalesce(sum(e.amount), 0) from Expense e where e.userId = :userId and e.project is not null group by e.project.id")

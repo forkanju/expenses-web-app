@@ -105,13 +105,15 @@ public class ExpenseProjectService {
     @Transactional
     public void deleteProject(Long id, String userId) {
         ExpenseProject project = findProjectForUser(id, userId);
-        boolean inUse = userId != null
-                ? expenseRepository.existsByProjectIdAndUserId(id, userId)
-                : expenseRepository.existsByProjectId(id);
-        if (inUse) {
+        if (!"CLOSED".equalsIgnoreCase(project.getStatus())) {
             throw new ExpenseProjectInUseException(
-                    "Project \"" + project.getName() + "\" already has expenses and cannot be deleted."
+                    "Only closed projects can be deleted. Please close \"" + project.getName() + "\" first."
             );
+        }
+        if (userId != null) {
+            expenseRepository.deleteByProjectIdAndUserId(id, userId);
+        } else {
+            expenseRepository.deleteByProjectId(id);
         }
         projectRepository.delete(project);
     }

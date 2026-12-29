@@ -710,7 +710,7 @@ function renderProjectsCardsGrid() {
                   <button type="button" class="pcard-menu-item" data-card-action="toggle-status" data-id="${p.id}" role="menuitem">
                     ${isClosed ? 'Reopen Project' : 'Close Project'}
                   </button>
-                  ${entries === 0 ? `
+                  ${isClosed ? `
                     <button type="button" class="pcard-menu-item pcard-menu-danger" data-card-action="delete-project" data-id="${p.id}" data-name="${escapeHtml(p.name)}" role="menuitem">
                       Delete Project
                     </button>
@@ -843,7 +843,9 @@ function renderManageProjectsList() {
           <span class="project-month-group-meta">${monthProjects.length} project${monthProjects.length === 1 ? '' : 's'} • ${money.format(monthTotal)}</span>
         </div>
         <div class="project-month-group-items">
-          ${monthProjects.map(p => `
+          ${monthProjects.map(p => {
+            const isClosed = (p.status || 'ACTIVE').toUpperCase() === 'CLOSED';
+            return `
             <div class="project-manager-item">
               <div class="project-manager-info">
                 <div class="project-manager-title-row">
@@ -855,10 +857,11 @@ function renderManageProjectsList() {
               <div class="project-manager-actions">
                 <button type="button" class="pm-btn pm-open" data-action="open" data-id="${p.id}">Select</button>
                 <button type="button" class="pm-btn pm-edit" data-action="edit" data-id="${p.id}">Edit</button>
-                <button type="button" class="pm-btn pm-delete" data-action="delete" data-id="${p.id}" data-name="${escapeHtml(p.name)}">Delete</button>
+                <button type="button" class="pm-btn pm-delete" data-action="delete" data-id="${p.id}" data-name="${escapeHtml(p.name)}" ${isClosed ? '' : 'disabled title="Close this project before deleting"'}>Delete</button>
               </div>
             </div>
-          `).join('')}
+          `;
+          }).join('')}
         </div>
       </div>
     `;
@@ -2164,7 +2167,11 @@ if (projectsCardsGrid) {
                 showToast('Status Update Failed', err.message, 'error');
             }
         } else if (action === 'delete-project') {
-            if (!window.confirm(`Delete project "${project.name}"?`)) return;
+            const count = Number(project.expenseCount) || 0;
+            const confirmMsg = count > 0
+                ? `Delete closed project "${project.name}" and its ${count} expense ${count === 1 ? 'entry' : 'entries'}? This action cannot be undone.`
+                : `Delete closed project "${project.name}"?`;
+            if (!window.confirm(confirmMsg)) return;
             try {
                 const res = await apiFetch(`/api/projects/${project.id}`, {method: 'DELETE'});
                 if (!res.ok) throw new Error(await errorMessage(res, 'Could not delete project.'));
@@ -2262,7 +2269,12 @@ if (manageProjectsList) {
         } else if (action === 'edit' && project) {
             openProjectModal(project, 'manager');
         } else if (action === 'delete') {
-            if (!window.confirm(`Delete project "${name || ''}"?`)) return;
+            if (btn.disabled) return;
+            const count = project ? (Number(project.expenseCount) || 0) : 0;
+            const confirmMsg = count > 0
+                ? `Delete closed project "${name || ''}" and its ${count} expense ${count === 1 ? 'entry' : 'entries'}? This action cannot be undone.`
+                : `Delete closed project "${name || ''}"?`;
+            if (!window.confirm(confirmMsg)) return;
             try {
                 const response = await apiFetch(`/api/projects/${id}`, {method: 'DELETE'});
                 if (!response.ok) {

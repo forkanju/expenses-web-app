@@ -6918,6 +6918,15 @@ dialog.ledger-payment-dialog[open] {
   background: #fef2f2;
 }
 
+.pm-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pm-btn.pm-delete:disabled:hover {
+  background: #ffffff;
+}
+
 @media (max-width: 680px) {
   .project-toolbar-bar {
     width: 100%;

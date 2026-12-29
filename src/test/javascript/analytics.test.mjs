@@ -469,6 +469,18 @@ describe('Project-Wise Expense Manager Configuration & DOM Structure', () => {
       'mobile Add Expense date value must align with the other form fields'
     );
   });
+
+  test('Delete Project option is enabled only for closed projects alongside Edit and Reopen', () => {
+    const appJs = fs.readFileSync(path.resolve(process.cwd(), 'src/main/resources/static/app.js'), 'utf8');
+    assert.ok(
+      appJs.includes("${isClosed ? `\n                    <button type=\"button\" class=\"pcard-menu-item pcard-menu-danger\" data-card-action=\"delete-project\""),
+      'project card menu must show Delete Project only for closed projects'
+    );
+    assert.ok(
+      appJs.includes("${isClosed ? '' : 'disabled title=\"Close this project before deleting\"'}"),
+      'Manage Projects modal must disable Delete for active projects'
+    );
+  });
 });
 
 describe('Trip Card Projects-Style Financial Summary', () => {

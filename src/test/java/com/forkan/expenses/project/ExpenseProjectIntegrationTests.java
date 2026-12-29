@@ -164,7 +164,7 @@ class ExpenseProjectIntegrationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ACTIVE"));
 
-        // Cannot delete project that has expenses
+        // Cannot delete active project (even before closing)
         mockMvc.perform(delete("/api/projects/" + homeId)
                         .with(user("user-p1"))
                         .with(csrf()))
@@ -177,6 +177,37 @@ class ExpenseProjectIntegrationTests {
                         .contentType(APPLICATION_JSON)
                         .content("{\"name\":\"Hijack\",\"projectMonth\":\"2026-12\"}"))
                 .andExpect(status().isNotFound());
+
+        // Close project and verify another user still cannot delete it
+        mockMvc.perform(post("/api/projects/" + homeId + "/close")
+                        .with(user("user-p1"))
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CLOSED"));
+
+        mockMvc.perform(delete("/api/projects/" + homeId)
+                        .with(user("user-p2"))
+                        .with(csrf()))
+                .andExpect(status().isNotFound());
+
+        // Owner can delete closed project (including its expenses), leaving other projects intact
+        mockMvc.perform(delete("/api/projects/" + homeId)
+                        .with(user("user-p1"))
+                        .with(csrf()))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/projects")
+                        .with(user("user-p1"))
+                        .param("month", "2026-12"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].name").value("Office"));
+
+        mockMvc.perform(get("/api/expenses")
+                        .with(user("user-p1")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].note").value("Internet"));
     }
 
     @Test
